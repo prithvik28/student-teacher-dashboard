@@ -2,7 +2,7 @@
 
 A full-stack MERN web application aligned with **SDG 4 – Quality Education**. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
 
-> **Status: Milestone 3 (database, real sign-in, permissions).** Sign-in, sign-out, classes and server-enforced permissions work. Marks, analytics, assignments and AI come in later milestones (see `docs/phase-0-plan.md`).
+> **Status: Milestone 4 (marks and topic analytics).** Sign-in, permissions, assessments, topic-wise marks entry, audit log, student and class analytics with charts work. Assignments (M5) and the AI assistant (M6) come next (see `docs/phase-0-plan.md`).
 > Uses **synthetic (fake) demo data only**. No real student records.
 
 ## Team
@@ -19,7 +19,8 @@ A full-stack MERN web application aligned with **SDG 4 – Quality Education**. 
 - **Node.js 22.12+**: runtime
 - **bcryptjs** (password hashing), **jsonwebtoken** (session tokens), **zod** (input validation), **helmet**, **express-rate-limit**, **cookie-parser**
 - **Vitest, Supertest, mongodb-memory-server, React Testing Library**: tests
-- Planned: Recharts (charts), OpenAI API (AI assistant)
+- **Recharts**: charts
+- Planned: OpenAI API (AI assistant)
 
 ## Project structure
 ```
@@ -77,7 +78,7 @@ In Notepad:
 ### 5. Create the demo data (fake people)
 ```powershell
 npm run seed          # only works on an empty database
-npm run seed:reset    # DELETES users/classes/subjects/enrollments/teaching assignments, then re-creates them
+npm run seed:reset    # DELETES all demo collections (users, classes, marks, audit logs...), then re-creates them
 ```
 
 ### 6. Run in development
@@ -103,13 +104,31 @@ npm run build
 
 There is **no public sign-up**. Teacher accounts can only be created by the seed/admin scripts, never by choosing "teacher" in a form.
 
-## Database design (Milestone 3)
+## Demo marks (fake)
+| Student | Maths (Class A) | Shows |
+|---|---|---|
+| Aarav (student1) | ~88% overall | all topics **Strong** |
+| Diya (student2) | ~63% | **Needs improvement** |
+| Kabir (student3) | 48%, absent for Midterm | **Needs additional support** in Derivatives; flagged for teacher |
+Physics has only one quiz, so its topics show **Not enough data yet** (we never label from one test).
+
+## How topic analytics work
+- Topic % = (sum of marks obtained in the topic) ÷ (sum of max marks for the topic) × 100, across all assessments.
+- Absent ≠ 0: absences are skipped and shown as "Absent".
+- Categories (provisional, set in `server/.env`): **Strong** ≥ 75%, **Needs improvement** 50–74.9%, **Needs additional support** < 50%.
+- A topic is labelled only after **2+ assessments** (`MIN_ASSESSMENTS_FOR_CATEGORY`).
+- "May benefit from support" = a topic needing support, or overall < 50% across 2+ assessments. It is a prompt for the teacher, not a judgement.
+
+## Database design (Milestone 4)
 ```
 User (student | teacher | admin)
  ├── Enrollment ───────────── Class            (student belongs to class)
  └── TeachingAssignment ──┬── Class            (teacher teaches subject to class:
                           └── Subject             this IS the teacher's permission scope)
 Subject { code, name, topics: [ {_id, name} ] } (topics embedded: short, fixed list)
+Assessment { class, subject, title, type, date, topics: [{topic, name, maxMarks}], totalMax }
+AssessmentResult { assessment, student, class, subject, absent, topicScores: [{topic, obtained}], total, percentage }
+AuditLog { actor, action, entityType, entityId, before, after, createdAt }
 ```
 | Collection | Purpose | Key rules |
 |---|---|---|
@@ -118,8 +137,9 @@ Subject { code, name, topics: [ {_id, name} ] } (topics embedded: short, fixed l
 | subjects | Subject with embedded topics | unique code |
 | enrollments | Student ↔ class | unique pair |
 | teachingassignments | Teacher ↔ class ↔ subject | unique triple |
-
-Coming in Milestone 4: Assessment, AssessmentResult (marks), AuditLog.
+| assessments | A test for one class + subject, with topic max marks | topics must belong to the subject; max 1–1000 |
+| assessmentresults | One student's topic marks | unique (assessment, student); 0 ≤ marks ≤ topic max |
+| auditlogs | Who changed what, when (before/after) | written on every assessment create and marks change |
 
 ## API (so far)
 All responses: `{ success: true, data: ... }` or `{ success: false, error: { message, fields? } }`.
@@ -133,13 +153,21 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | GET | `/api/me/classes` | student / teacher | student: enrolled classes. Teacher: assigned class + subject rows with student counts |
 | GET | `/api/classes/:id/students?page&limit` | teacher of that class | 403 for other classes. limit ≤ 100 |
 | GET | `/api/students/:id` | that student, or a teacher of their class | 403 otherwise (stops "change the id in the URL" attacks) |
+| GET | `/api/assessments?classId&subjectId&limit` | teacher | only their class + subject pairs; includes marks entered + class average |
+| POST | `/api/assessments` | teacher of that class **and** subject | body `{ classId, subjectId, title, type, date: "YYYY-MM-DD", topics: [{ topicId, maxMarks }] }` |
+| GET | `/api/assessments/:id` | teacher of it | marks sheet: assessment + class students + saved marks |
+| PUT | `/api/assessments/:id/results` | teacher of it | body `{ results: [{ studentId, absent, topicScores: [{ topicId, obtained }] }] }`. All rows checked first; any error → nothing saved |
+| GET | `/api/analytics/me` | student | own subjects: overall, topics + category, trend, results |
+| GET | `/api/analytics/classes/:classId/subjects/:subjectId` | teacher of that pair | topic averages, assessment averages, students + flags |
+| GET | `/api/analytics/teacher-overview` | teacher | dashboard summary across their classes |
 
 ## Security notes
 - **Passwords:** bcrypt hashes (cost 12). The same error for unknown email or wrong password, and similar timing.
 - **Sessions:** signed JWT in an **httpOnly, SameSite=Lax** cookie (Secure in production), valid for 8 hours. Not in localStorage.
 - **Every request reloads the user from the database**, so the role always comes from the DB and disabled accounts lose access immediately.
 - **CSRF:** double-submit token. Every POST/PUT/PATCH/DELETE (except login) must send the `std_csrf` cookie value in `X-CSRF-Token`.
-- **Authorization on the server:** `requireAuth` → `requireRole` → resource checks in `accessService.js` (student = self only; teacher = only their assigned classes).
+- **Authorization on the server:** `requireAuth` → `requireRole` → resource checks in `accessService.js` (student = self only; teacher = only their assigned classes, and for marks only their assigned class **+ subject**).
+- **Marks integrity:** server checks 0 ≤ marks ≤ max, every topic present, student enrolled; all-or-nothing save; every change written to the audit log with before/after.
 - **Input validation:** zod with `.strict()` (unknown fields rejected). Mongoose `sanitizeFilter` blocks `$` operators from user input.
 - **Rate limits:** 10 login attempts per 15 min per IP + email. General API ceiling.
 - **Headers/CORS:** helmet. CORS only for `CLIENT_ORIGIN` with credentials.

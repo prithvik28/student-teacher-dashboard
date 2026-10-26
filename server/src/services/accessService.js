@@ -29,3 +29,9 @@ export async function canAccessStudent(user, studentId) {
   }
   return false;
 }
+
+// Teachers are scoped by class AND subject: the physics teacher of Class A may not touch Class A maths marks.
+export async function teacherTeachesClassSubject(teacherId, classId, subjectId) {
+  const found = await TeachingAssignment.exists({ teacher: teacherId, class: classId, subject: subjectId });
+  return Boolean(found);
+}

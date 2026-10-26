@@ -1,13 +1,18 @@
+import { Link } from 'react-router';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Alert from '../../components/ui/Alert.jsx';
+import CategoryBadge from '../../components/ui/CategoryBadge.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import { formatDate, formatPct } from '../../utils/format.js';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
   const classes = useApi('/me/classes'); // only the classes this teacher is assigned to
+  const recent = useApi('/assessments?limit=5');
+  const overview = useApi('/analytics/teacher-overview');
 
   const teaching = classes.data?.teaching || [];
   const totalStudents = new Map(teaching.map((t) => [t.classId, t.studentCount]));
@@ -44,14 +49,52 @@ export default function TeacherDashboard() {
             </>
           )}
         </Card>
+
         <Card title="Recent assessments">
-          <EmptyState message="No assessments recorded yet." />
+          {recent.error && <Alert tone="error">{recent.error}</Alert>}
+          {recent.data && recent.data.assessments.length === 0 && <EmptyState message="No assessments recorded yet." />}
+          {recent.data?.assessments.length > 0 && (
+            <ul className="plain-list">
+              {recent.data.assessments.map((a) => (
+                <li key={a.id}>
+                  <strong>{a.title}</strong> · {a.className} · {a.subjectName}
+                  <span className="muted"> · {formatDate(a.date)} · avg {formatPct(a.classAverage)} · {a.resultsEntered}/{a.studentCount} entered</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p><Link to="/teacher/marks">Enter marks</Link></p>
         </Card>
+
         <Card title="Topics needing attention">
-          <EmptyState message="Not enough topic data yet." />
+          {overview.error && <Alert tone="error">{overview.error}</Alert>}
+          {overview.data && overview.data.topicsNeedingAttention.length === 0 && <EmptyState message="Not enough topic data yet." />}
+          {overview.data?.topicsNeedingAttention.length > 0 && (
+            <ul className="plain-list">
+              {overview.data.topicsNeedingAttention.slice(0, 6).map((t) => (
+                <li key={`${t.classId}-${t.subjectId}-${t.topic}`}>
+                  {t.topic} · {t.className} ({t.subjectName}): {formatPct(t.percentage)} <CategoryBadge category={t.category} />
+                </li>
+              ))}
+            </ul>
+          )}
+          <p><Link to="/teacher/analytics">Open class analytics</Link></p>
         </Card>
+
         <Card title="Students who may benefit from support">
-          <EmptyState message="Not enough assessment data yet." hint="Based on recorded marks, never on a single score alone." />
+          {overview.data && overview.data.studentsMayBenefit.length === 0 && (
+            <EmptyState message="No students flagged right now." hint="Based on recorded marks, never on a single score alone." />
+          )}
+          {overview.data?.studentsMayBenefit.length > 0 && (
+            <ul className="plain-list">
+              {overview.data.studentsMayBenefit.map((s) => (
+                <li key={`${s.studentId}-${s.subjectId}`}>
+                  {s.name} · {s.subjectName}, {s.className}
+                  <span className="muted"> · overall {formatPct(s.overall)}{s.supportTopics.length ? ` · ${s.supportTopics.join(', ')}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
     </>

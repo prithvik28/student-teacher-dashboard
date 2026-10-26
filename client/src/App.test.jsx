@@ -19,6 +19,11 @@ function renderAt(url) {
 }
 
 const studentClasses = [200, { success: true, data: { classes: [{ id: 'c1', name: 'Demo BSc CS – Sem 3 A', academicYear: '2026-27' }] } }];
+const noAnalytics = [200, { success: true, data: { subjects: [], thresholds: { strongMin: 75, improvementMin: 50, minAssessments: 2 } } }];
+const noOverview = [200, { success: true, data: { topicsNeedingAttention: [], studentsMayBenefit: [] } }];
+const noAssessments = [200, { success: true, data: { assessments: [] } }];
+const studentApi = (extra = {}) => ({ 'GET /auth/me': me(studentUser), 'GET /me/classes': studentClasses, 'GET /analytics/me': noAnalytics, ...extra });
+const teacherApi = (extra = {}) => ({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses, 'GET /assessments?limit=5': noAssessments, 'GET /analytics/teacher-overview': noOverview, ...extra });
 const teacherClasses = [200, { success: true, data: { totalClasses: 2, teaching: [
   { classId: 'c1', className: 'Demo BSc CS – Sem 3 A', subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', studentCount: 3 },
   { classId: 'c2', className: 'Demo BSc CS – Sem 3 B', subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', studentCount: 4 },
@@ -32,14 +37,14 @@ describe('protected routes', () => {
   });
 
   it('sends a student who opens a teacher page back to their own dashboard', async () => {
-    mockApi({ 'GET /auth/me': me(studentUser), 'GET /me/classes': studentClasses });
+    mockApi(studentApi());
     renderAt('/teacher/marks');
     expect(await screen.findByRole('navigation', { name: 'Student menu' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Teacher menu' })).toBeNull();
   });
 
   it('"/" goes to the right dashboard when already signed in', async () => {
-    mockApi({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses });
+    mockApi(teacherApi());
     renderAt('/');
     expect(await screen.findByRole('navigation', { name: 'Teacher menu' })).toBeInTheDocument();
   });
@@ -80,6 +85,7 @@ describe('login', () => {
         return me(studentUser);
       },
       'GET /me/classes': studentClasses,
+      'GET /analytics/me': noAnalytics,
     });
     renderAt('/login');
     await userEvent.type(await screen.findByLabelText('Email'), 'student1@demo.local');
@@ -93,7 +99,7 @@ describe('login', () => {
 
 describe('signed-in shell', () => {
   it('student menu has student items only and marks the current page', async () => {
-    mockApi({ 'GET /auth/me': me(studentUser), 'GET /me/classes': studentClasses });
+    mockApi(studentApi());
     renderAt('/student/dashboard');
     const nav = await screen.findByRole('navigation', { name: 'Student menu' });
     expect(within(nav).getByRole('link', { name: 'My marks' })).toBeInTheDocument();
@@ -102,25 +108,22 @@ describe('signed-in shell', () => {
   });
 
   it('teacher dashboard shows only assigned classes with student counts', async () => {
-    mockApi({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses });
+    mockApi(teacherApi());
     renderAt('/teacher/dashboard');
     expect(await screen.findByText('2 classes · 7 students')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(3); // header + 2 rows
+    expect(await screen.findByText('No assessments recorded yet.')).toBeInTheDocument();
   });
 
   it('shows an error if classes cannot load', async () => {
-    mockApi({ 'GET /auth/me': me(studentUser), 'GET /me/classes': [500, { success: false, error: { message: 'Something went wrong on the server' } }] });
+    mockApi(studentApi({ 'GET /me/classes': [500, { success: false, error: { message: 'Something went wrong on the server' } }] }));
     renderAt('/student/dashboard');
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on the server');
   });
 
   it('sign out sends the CSRF header and returns to login', async () => {
     document.cookie = 'std_csrf=abc123';
-    const fetchSpy = mockApi({
-      'GET /auth/me': me(studentUser),
-      'GET /me/classes': studentClasses,
-      'POST /auth/logout': [200, { success: true, data: {} }],
-    });
+    const fetchSpy = mockApi(studentApi({ 'POST /auth/logout': [200, { success: true, data: {} }] }));
     renderAt('/student/dashboard');
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
@@ -129,7 +132,7 @@ describe('signed-in shell', () => {
   });
 
   it('mobile menu button toggles aria-expanded', async () => {
-    mockApi({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses });
+    mockApi(teacherApi());
     renderAt('/teacher/dashboard');
     const btn = await screen.findByRole('button', { name: 'Menu' });
     expect(btn).toHaveAttribute('aria-expanded', 'false');

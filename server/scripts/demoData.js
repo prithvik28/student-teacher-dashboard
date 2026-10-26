@@ -1,7 +1,7 @@
 // Builds the FAKE demo dataset. Used by the seed script and by the automated tests.
 // Every name and email here is invented. *.demo.local addresses cannot receive mail.
 import bcrypt from 'bcryptjs';
-import { User, ClassGroup, Subject, Enrollment, TeachingAssignment } from '../src/models/index.js';
+import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog } from '../src/models/index.js';
 
 export async function createDemoData({ password, rounds = 12 }) {
   const passwordHash = await bcrypt.hash(password, rounds); // same demo password for all accounts
@@ -47,7 +47,45 @@ export async function createDemoData({ password, rounds = 12 }) {
     { teacher: physicsTeacher._id, class: classA._id, subject: physics._id },
   ]);
 
-  return { classA, classB, maths, physics, mathsTeacher, physicsTeacher, s1, s2, s3, s4, s5, s6, disabled };
+  const data = { classA, classB, maths, physics, mathsTeacher, physicsTeacher, s1, s2, s3, s4, s5, s6, disabled };
+  data.assessments = await createDemoMarks(data);
+  return data;
 }
 
-export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment];
+// Fake marks, designed so the demo shows every category:
+// Aarav = strong, Diya = needs improvement, Kabir = needs support in Derivatives (and was absent once).
+// Physics has only ONE quiz, so its topics show "Not enough data yet" (we never label from one test).
+async function createDemoMarks({ classA, classB, maths, physics, mathsTeacher, physicsTeacher, s1, s2, s3, s4, s5, s6 }) {
+  const topic = (subject, name) => subject.topics.find((t) => t.name === name);
+
+  async function assessment(title, type, date, cls, subject, teacher, topicSpec, marksByStudent) {
+    const topics = topicSpec.map(([name, maxMarks]) => ({ topic: topic(subject, name)._id, name, maxMarks }));
+    const totalMax = topics.reduce((s, t) => s + t.maxMarks, 0);
+    const a = await Assessment.create({ title, type, date: new Date(`${date}T00:00:00Z`), class: cls._id, subject: subject._id, createdBy: teacher._id, topics, totalMax });
+    for (const [student, marks] of marksByStudent) {
+      const absent = marks === 'absent';
+      const topicScores = absent ? [] : topics.map((t, i) => ({ topic: t.topic, obtained: marks[i] }));
+      const total = topicScores.reduce((s, x) => s + x.obtained, 0);
+      await AssessmentResult.create({
+        assessment: a._id, student: student._id, class: cls._id, subject: subject._id, absent, topicScores, total,
+        percentage: absent ? 0 : Math.round((total / totalMax) * 1000) / 10, updatedBy: teacher._id,
+      });
+    }
+    return a;
+  }
+
+  const mathsUT1 = await assessment('Unit Test 1', 'unit_test', '2026-08-10', classA, maths, mathsTeacher,
+    [['Limits', 10], ['Derivatives', 10]], [[s1, [9, 8]], [s2, [7, 6]], [s3, [6, 3]]]);
+  const mathsUT2 = await assessment('Unit Test 2', 'unit_test', '2026-09-14', classA, maths, mathsTeacher,
+    [['Derivatives', 10], ['Integrals', 10], ['Matrices', 10]], [[s1, [9, 8, 9]], [s2, [6, 7, 6]], [s3, [4, 5, 6]]]);
+  const mathsMid = await assessment('Midterm', 'midterm', '2026-10-12', classA, maths, mathsTeacher,
+    [['Limits', 10], ['Integrals', 10], ['Matrices', 10]], [[s1, [9, 8, 10]], [s2, [6, 6, 7]], [s3, 'absent']]);
+  const physicsQuiz = await assessment('Quiz 1', 'quiz', '2026-09-05', classA, physics, physicsTeacher,
+    [['Kinematics', 10], ['Laws of Motion', 10]], [[s1, [8, 9]], [s2, [5, 6]], [s3, [7, 4]]]);
+  const mathsB = await assessment('Unit Test 1 (B)', 'unit_test', '2026-08-11', classB, maths, mathsTeacher,
+    [['Limits', 10], ['Derivatives', 10]], [[s4, [8, 7]], [s5, [5, 4]], [s6, [9, 9]]]);
+
+  return { mathsUT1, mathsUT2, mathsMid, physicsQuiz, mathsB };
+}
+
+export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog];

@@ -137,3 +137,26 @@ a:focus-visible, button:focus-visible, input:focus-visible, main:focus-visible {
   .content { padding: var(--space-3); }
   .auth__panel { padding: var(--space-4); }
 }
+
+/* ---- Milestone 4: marks and analytics ---- */
+.category { display: inline-block; border-radius: 999px; padding: 0 var(--space-2); font-size: 0.8rem; font-weight: 600; border: 1px solid; white-space: nowrap; }
+.category--strong { background: #e7f5ec; color: var(--color-ok); border-color: #a9d8b8; }
+.category--needs_improvement { background: var(--color-warn-soft); color: #7a5600; border-color: #f0d58a; }
+.category--needs_support { background: var(--color-bad-soft); color: var(--color-bad); border-color: #f2b8b5; }
+.category--not_enough_data { background: #f0f2f5; color: var(--color-muted); border-color: var(--color-border); }
+.small { font-size: 0.85rem; }
+.big-number { font-size: 2rem; font-weight: 700; margin: 0; }
+.subject-section { margin-bottom: var(--space-5); }
+.subject-section > .card, .subject-section > .grid { margin-bottom: var(--space-3); }
+.chart { width: 100%; min-height: 220px; }
+.stack { display: grid; gap: var(--space-3); }
+.actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-2) 0; }
+select, .input-small { font: inherit; padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); background: #fff; }
+select:focus, .input-small:focus { outline: none; box-shadow: var(--focus); }
+.input-small { width: 5.5rem; }
+.topic-row { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-1) 0; }
+fieldset.field { border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
+.table-scroll { overflow-x: auto; }
+.marks-table td { vertical-align: top; }
+.row--error { background: var(--color-bad-soft); }
+.content > .card { margin-bottom: var(--space-3); }
