@@ -1,8 +1,9 @@
-// Entry point: connect to the database, then start listening for requests.
-import { env } from './config/env.js';
+// Entry point: check settings, connect to the database, then start listening for requests.
+import { env, assertRequiredEnv } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { createApp } from './app.js';
 
+assertRequiredEnv();
 const app = createApp();
 
 try {

@@ -1,15 +1,18 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
+import { AuthProvider } from './auth/AuthContext.jsx';
 import App from './App.jsx';
 import './styles.css';
 
-// BrowserRouter lets React show different pages for different URLs
-// (e.g. /login, /student/dashboard) without reloading the browser.
+// BrowserRouter: different pages for different URLs without reloading.
+// AuthProvider: remembers who is signed in and shares it with every page.
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 );

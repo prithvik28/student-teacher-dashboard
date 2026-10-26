@@ -1,73 +1,145 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import App from './App.jsx';
+import { AuthProvider } from './auth/AuthContext.jsx';
+import { mockApi, studentUser, teacherUser, signedOut, me } from './test/mockApi.js';
 
-// MemoryRouter = a pretend browser address bar, so tests can "visit" any URL.
+afterEach(() => vi.restoreAllMocks());
+
 function renderAt(url) {
   return render(
     <MemoryRouter initialEntries={[url]}>
-      <App />
+      <AuthProvider>
+        <App />
+      </AuthProvider>
     </MemoryRouter>,
   );
 }
 
-describe('routing', () => {
-  it('sends "/" to the login page', () => {
-    renderAt('/');
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+const studentClasses = [200, { success: true, data: { classes: [{ id: 'c1', name: 'Demo BSc CS – Sem 3 A', academicYear: '2026-27' }] } }];
+const teacherClasses = [200, { success: true, data: { totalClasses: 2, teaching: [
+  { classId: 'c1', className: 'Demo BSc CS – Sem 3 A', subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', studentCount: 3 },
+  { classId: 'c2', className: 'Demo BSc CS – Sem 3 B', subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', studentCount: 4 },
+] } }];
+
+describe('protected routes', () => {
+  it('sends a signed-out visitor from a dashboard to the login page', async () => {
+    mockApi({ 'GET /auth/me': signedOut });
+    renderAt('/student/dashboard');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
-  it('shows a not-found page for unknown addresses', () => {
+
+  it('sends a student who opens a teacher page back to their own dashboard', async () => {
+    mockApi({ 'GET /auth/me': me(studentUser), 'GET /me/classes': studentClasses });
+    renderAt('/teacher/marks');
+    expect(await screen.findByRole('navigation', { name: 'Student menu' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Teacher menu' })).toBeNull();
+  });
+
+  it('"/" goes to the right dashboard when already signed in', async () => {
+    mockApi({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses });
+    renderAt('/');
+    expect(await screen.findByRole('navigation', { name: 'Teacher menu' })).toBeInTheDocument();
+  });
+
+  it('shows a not-found page for unknown addresses', async () => {
+    mockApi({ 'GET /auth/me': signedOut });
     renderAt('/nope');
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 });
 
-describe('login form', () => {
-  it('shows errors when submitted empty', async () => {
+describe('login', () => {
+  it('shows field errors when submitted empty (no request sent)', async () => {
+    const fetchSpy = mockApi({ 'GET /auth/me': signedOut });
     renderAt('/login');
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
     expect(screen.getByText('Enter your email address.')).toBeInTheDocument();
-    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchSpy.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(0);
   });
-  it('is honest that sign-in is not connected yet', async () => {
+
+  it('shows the server message for wrong details', async () => {
+    mockApi({
+      'GET /auth/me': signedOut,
+      'POST /auth/login': [401, { success: false, error: { message: 'Incorrect email or password.' } }],
+    });
     renderAt('/login');
-    await userEvent.type(screen.getByLabelText('Email'), 'student@college.edu');
+    await userEvent.type(await screen.findByLabelText('Email'), 'student1@demo.local');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong-password');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect email or password.');
+  });
+
+  it('signs a student in and opens the student dashboard with real classes', async () => {
+    mockApi({
+      'GET /auth/me': signedOut,
+      'POST /auth/login': (opts) => {
+        expect(JSON.parse(opts.body)).toEqual({ email: 'student1@demo.local', password: 'password123' });
+        return me(studentUser);
+      },
+      'GET /me/classes': studentClasses,
+    });
+    renderAt('/login');
+    await userEvent.type(await screen.findByLabelText('Email'), 'student1@demo.local');
     await userEvent.type(screen.getByLabelText('Password'), 'password123');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(screen.getByRole('status')).toHaveTextContent('not connected to the server yet');
+    expect(await screen.findByRole('heading', { name: 'Hello, Aarav' })).toBeInTheDocument();
+    expect(await screen.findByText('Demo BSc CS – Sem 3 A')).toBeInTheDocument();
+    expect(screen.getByText('Demo data')).toBeInTheDocument();
   });
 });
 
-describe('app shell menus', () => {
-  it('student menu has student items only, and marks the current page', () => {
+describe('signed-in shell', () => {
+  it('student menu has student items only and marks the current page', async () => {
+    mockApi({ 'GET /auth/me': me(studentUser), 'GET /me/classes': studentClasses });
     renderAt('/student/dashboard');
-    const nav = screen.getByRole('navigation', { name: 'Student menu' });
+    const nav = await screen.findByRole('navigation', { name: 'Student menu' });
     expect(within(nav).getByRole('link', { name: 'My marks' })).toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Enter marks' })).toBeNull();
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
   });
-  it('teacher menu has teacher items only', () => {
+
+  it('teacher dashboard shows only assigned classes with student counts', async () => {
+    mockApi({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses });
     renderAt('/teacher/dashboard');
-    const nav = screen.getByRole('navigation', { name: 'Teacher menu' });
-    expect(within(nav).getByRole('link', { name: 'Enter marks' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('link', { name: 'My marks' })).toBeNull();
+    expect(await screen.findByText('2 classes · 7 students')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(3); // header + 2 rows
   });
-  it('shows empty states, not fake numbers', () => {
+
+  it('shows an error if classes cannot load', async () => {
+    mockApi({ 'GET /auth/me': me(studentUser), 'GET /me/classes': [500, { success: false, error: { message: 'Something went wrong on the server' } }] });
     renderAt('/student/dashboard');
-    expect(screen.getAllByText('No assessment data available yet.').length).toBeGreaterThan(0);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on the server');
   });
-  it('menu button toggles aria-expanded (mobile menu)', async () => {
+
+  it('sign out sends the CSRF header and returns to login', async () => {
+    document.cookie = 'std_csrf=abc123';
+    const fetchSpy = mockApi({
+      'GET /auth/me': me(studentUser),
+      'GET /me/classes': studentClasses,
+      'POST /auth/logout': [200, { success: true, data: {} }],
+    });
+    renderAt('/student/dashboard');
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    const logoutCall = fetchSpy.mock.calls.find(([url]) => url === '/api/auth/logout');
+    expect(logoutCall[1].headers['X-CSRF-Token']).toBe('abc123');
+  });
+
+  it('mobile menu button toggles aria-expanded', async () => {
+    mockApi({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses });
     renderAt('/teacher/dashboard');
-    const btn = screen.getByRole('button', { name: 'Menu' });
+    const btn = await screen.findByRole('button', { name: 'Menu' });
     expect(btn).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(btn);
     expect(btn).toHaveAttribute('aria-expanded', 'true');
   });
+
   it('unbuilt pages say so', async () => {
+    mockApi({ 'GET /auth/me': me(studentUser) });
     renderAt('/student/assistant');
-    expect(screen.getByText('Planned for Milestone 6.')).toBeInTheDocument();
+    expect(await screen.findByText('Planned for Milestone 6.')).toBeInTheDocument();
   });
 });
