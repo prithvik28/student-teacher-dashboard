@@ -2,7 +2,7 @@
 
 A full-stack MERN web application aligned with **SDG 4 – Quality Education**. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
 
-> **Status: Milestone 1 (project skeleton).** Only the health check works so far. Login, marks, analytics, assignments and AI come in later milestones (see `docs/phase-0-plan.md`).
+> **Status: Milestone 2 (layout + login screen UI).** Pages, menus and the login form exist, but **sign-in is not connected yet** (Milestone 3) and no marks or assignments exist yet. See `docs/phase-0-plan.md` and `docs/wireframes.md`.
 > Uses **synthetic data only**. No real student records.
 
 ## Team
@@ -18,6 +18,7 @@ A full-stack MERN web application aligned with **SDG 4 – Quality Education**. 
 - **React 19 + Vite 8**: frontend
 - **Node.js 22.12+**: runtime
 - **Vitest, Supertest, mongodb-memory-server, React Testing Library**: tests
+- React Router: page addresses (routes)
 - Planned: Recharts (charts), zod (validation), OpenAI API (AI assistant)
 
 ## Project structure
@@ -25,7 +26,11 @@ A full-stack MERN web application aligned with **SDG 4 – Quality Education**. 
 student-teacher-dashboard/
   client/          React app (Vite)
     src/api/       functions that call the backend
-    src/components/
+    src/components/ui/  reusable pieces (Button, TextField, Card, Alert, EmptyState)
+    src/layouts/   AppShell (top bar + side menu)
+    src/pages/     one file per screen (auth/, student/, teacher/)
+    src/config/    navigation menus per role
+    src/utils/     validation helpers
   server/          Express API
     src/config/    env settings + database connection
     src/routes/    URL -> controller mapping
@@ -67,7 +72,7 @@ Set `MONGODB_URI`. **Never commit `.env`** (it is already in `.gitignore`).
 npm run dev
 ```
 - Backend: http://localhost:5000/api/health
-- Frontend: http://localhost:5173 (shows Server and Database status)
+- Frontend: http://localhost:5173 (login page). Developer preview links there open the Student and Teacher layouts and the System status page.
 
 If MongoDB isn't reachable, the page shows **Database: disconnected** and the API returns HTTP 503. That's the expected, honest behaviour.
 

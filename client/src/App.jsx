@@ -1,14 +1,38 @@
-import HealthStatus from './components/HealthStatus.jsx';
+import { Routes, Route, Navigate } from 'react-router';
+import AppShell from './layouts/AppShell.jsx';
+import LoginPage from './pages/auth/LoginPage.jsx';
+import StudentDashboard from './pages/student/StudentDashboard.jsx';
+import TeacherDashboard from './pages/teacher/TeacherDashboard.jsx';
+import ComingSoonPage from './pages/ComingSoonPage.jsx';
+import StatusPage from './pages/StatusPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
 
+// The "map" of the app: which URL shows which page.
+// Routes nested inside AppShell appear inside its <Outlet />.
 export default function App() {
   return (
-    <main className="container">
-      <h1>Student–Teacher Dashboard</h1>
-      <p className="muted">Milestone 1: checking that the frontend, backend and database are connected.</p>
-      <section aria-labelledby="health-heading" className="card">
-        <h2 id="health-heading">System status</h2>
-        <HealthStatus />
-      </section>
-    </main>
+    <Routes>
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/status" element={<StatusPage />} />
+
+      <Route path="/student" element={<AppShell role="student" />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<StudentDashboard />} />
+        <Route path="marks" element={<ComingSoonPage title="My marks" description="Subject-wise and topic-wise marks." milestone={4} />} />
+        <Route path="assignments" element={<ComingSoonPage title="Assignments" description="Instructions, deadlines and your submission status." milestone={5} />} />
+        <Route path="assistant" element={<ComingSoonPage title="AI doubt assistant" description="Ask academic questions. Answers will be AI-generated and should be checked." milestone={6} />} />
+      </Route>
+
+      <Route path="/teacher" element={<AppShell role="teacher" />}>
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<TeacherDashboard />} />
+        <Route path="marks" element={<ComingSoonPage title="Enter marks" description="Record assessments and topic-wise marks for your classes." milestone={4} />} />
+        <Route path="analytics" element={<ComingSoonPage title="Class analytics" description="Topic patterns and trends across your classes." milestone={4} />} />
+        <Route path="assignments" element={<ComingSoonPage title="Assignments" description="Create, publish and close assignments." milestone={5} />} />
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
 }
