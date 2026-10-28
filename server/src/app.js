@@ -4,6 +4,8 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import fs from 'node:fs';
+import path from 'node:path';
 import { env } from './config/env.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -18,7 +20,9 @@ import { requireCsrf } from './middleware/csrf.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
-export function createApp() {
+// options.clientDist: folder with the built React app (client/dist). When given, Express serves the
+// website too, so the whole app runs at ONE address in production (simple cookies, no CORS problems).
+export function createApp({ clientDist } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -42,6 +46,13 @@ export function createApp() {
   app.use('/api/assistant', assistantRoutes);
 
   app.use('/api', notFound);
+
+  if (clientDist && fs.existsSync(path.join(clientDist, 'index.html'))) {
+    app.use(express.static(clientDist, { index: false, maxAge: '1h' }));
+    // Any other address (e.g. /teacher/marks) gets the React app, and React Router shows the right page.
+    app.get('/{*page}', (req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+  }
+
   app.use(errorHandler);
   return app;
 }

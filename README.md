@@ -127,6 +127,9 @@ Physics has only one quiz, so its topics show **Not enough data yet** (we never 
 - **Late** is worked out when reading (submitted after the due time), so moving the deadline updates it. Not submitted + past due or closed = **Missed**.
 - Times are stored in UTC and shown in the viewer's own time zone.
 
+## Deploying online
+See **docs/deployment.md**: GitHub (code) → MongoDB Atlas free cluster (database) → Render free Web Service (one server for the API and the built React app). In production (`NODE_ENV=production`) Express serves `client/dist`, cookies are `Secure`, and `npm run seed` refuses to run.
+
 ## AI doubt assistant
 - Students only: **Menu → AI doubt assistant**. Pick a subject (optional), type a question (5–1000 characters), click **Ask**.
 - **Demo mode** (default): `OPENAI_API_KEY` empty → sample answers, no cost, no internet call.
