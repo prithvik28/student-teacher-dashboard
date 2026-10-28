@@ -6,12 +6,15 @@ import Alert from '../../components/ui/Alert.jsx';
 import CategoryBadge from '../../components/ui/CategoryBadge.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
-import { formatPct } from '../../utils/format.js';
+import { formatPct, formatDateTime, relativeDue } from '../../utils/format.js';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
   const classes = useApi('/me/classes');
   const analytics = useApi('/analytics/me');
+  const assignments = useApi('/assignments/mine');
+  const pending = (assignments.data?.assignments || []).filter((a) => a.status === 'pending').slice(0, 5);
+  const missed = (assignments.data?.assignments || []).filter((a) => a.status === 'missed').length;
 
   const subjects = analytics.data?.subjects || [];
   const practise = subjects.flatMap((s) =>
@@ -55,7 +58,20 @@ export default function StudentDashboard() {
         </Card>
 
         <Card title="Upcoming deadlines">
-          <EmptyState message="No upcoming assignments." />
+          {assignments.error && <Alert tone="error">{assignments.error}</Alert>}
+          {assignments.data && pending.length === 0 && <EmptyState message="No upcoming assignments." />}
+          {pending.length > 0 && (
+            <ul className="plain-list">
+              {pending.map((a) => (
+                <li key={a.id}>
+                  <Link to={`/student/assignments/${a.id}`}>{a.title}</Link> · {a.subjectName}
+                  <span className="muted"> · due {formatDateTime(a.dueAt)} ({relativeDue(a.dueAt)})</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {missed > 0 && <p className="muted small">{missed} past assignment{missed === 1 ? '' : 's'} not submitted.</p>}
+          {assignments.data && <p><Link to="/student/assignments">All assignments</Link></p>}
         </Card>
 
         <Card title="Topics to practise">

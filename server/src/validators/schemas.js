@@ -60,3 +60,43 @@ export const listAssessmentsQuerySchema = z.object({
 });
 
 export const classSubjectParamsSchema = z.object({ classId: objectId, subjectId: objectId });
+
+// Due date/time arrives as an ISO string from the browser, e.g. "2026-11-05T18:29:00.000Z".
+const isoDateTime = z.iso.datetime({ offset: true, error: 'Choose a valid due date and time.' });
+const httpLink = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), 'Links must start with http:// or https://');
+
+export const createAssignmentSchema = z
+  .object({
+    classId: objectId,
+    subjectId: objectId,
+    title: z.string().trim().min(1, 'Enter a title.').max(120),
+    instructions: z.string().trim().max(5000, 'Instructions are too long (5000 characters max).').default(''),
+    dueAt: isoDateTime,
+    publish: z.boolean().default(false),
+  })
+  .strict();
+
+export const updateAssignmentSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Enter a title.').max(120).optional(),
+    instructions: z.string().trim().max(5000).optional(),
+    dueAt: isoDateTime.optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to change.');
+
+export const submissionSchema = z
+  .object({
+    note: z.string().trim().max(2000, 'Note is too long (2000 characters max).').default(''),
+    link: httpLink.default(''),
+  })
+  .strict();
+
+export const listAssignmentsQuerySchema = z.object({
+  classId: objectId.optional(),
+  subjectId: objectId.optional(),
+});

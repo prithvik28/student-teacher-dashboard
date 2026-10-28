@@ -1,7 +1,8 @@
 // Fills the database with FAKE demo data for development.
 //   npm run seed        -> only runs on an empty database
 //   npm run seed:reset  -> DELETES all demo collections (users, classes, subjects, enrollments,
-//                          teaching assignments, assessments, results, audit logs) first
+//                          teaching assignments, assessments, results, audit logs,
+//                          assignments, submissions) first
 import mongoose from 'mongoose';
 import { env } from '../src/config/env.js';
 import { connectDB } from '../src/config/db.js';
@@ -18,7 +19,7 @@ async function main() {
 
   if (reset) {
     for (const Model of DEMO_COLLECTIONS) await Model.deleteMany({});
-    console.log('Reset: removed existing users, classes, subjects, enrollments, teaching assignments, assessments, results and audit logs.');
+    console.log('Reset: removed existing users, classes, subjects, enrollments, teaching assignments, assessments, results, audit logs, assignments and submissions.');
   } else if (await User.exists({})) {
     throw new Error('The database already has users. To wipe and re-create the demo data, run: npm run seed:reset');
   }
@@ -30,6 +31,7 @@ async function main() {
   console.log('  Teachers: teacher.maths@demo.local, teacher.physics@demo.local');
   console.log('  Students: student1@demo.local ... student6@demo.local');
   console.log('  Fake marks: 5 assessments (Maths A x3, Physics A x1, Maths B x1)');
+  console.log('  Fake assignments: 4 (1 draft, 2 published, 1 closed)');
   console.log('  Disabled account (to test blocking): disabled@demo.local');
   console.log('  Password for all: the SEED_DEMO_PASSWORD value in server/.env');
 }

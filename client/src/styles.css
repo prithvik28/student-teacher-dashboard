@@ -160,3 +160,9 @@ fieldset.field { border: 1px solid var(--color-border); border-radius: var(--rad
 .marks-table td { vertical-align: top; }
 .row--error { background: var(--color-bad-soft); }
 .content > .card { margin-bottom: var(--space-3); }
+
+/* ---- Milestone 5: assignments ---- */
+textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius); width: 100%; resize: vertical; }
+textarea:focus { outline: none; box-shadow: var(--focus); }
+.preserve-lines { white-space: pre-wrap; }
+.checkbox { display: flex; gap: var(--space-2); align-items: center; }

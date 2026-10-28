@@ -1,7 +1,7 @@
 // Builds the FAKE demo dataset. Used by the seed script and by the automated tests.
 // Every name and email here is invented. *.demo.local addresses cannot receive mail.
 import bcrypt from 'bcryptjs';
-import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog } from '../src/models/index.js';
+import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission } from '../src/models/index.js';
 
 export async function createDemoData({ password, rounds = 12 }) {
   const passwordHash = await bcrypt.hash(password, rounds); // same demo password for all accounts
@@ -49,6 +49,7 @@ export async function createDemoData({ password, rounds = 12 }) {
 
   const data = { classA, classB, maths, physics, mathsTeacher, physicsTeacher, s1, s2, s3, s4, s5, s6, disabled };
   data.assessments = await createDemoMarks(data);
+  data.assignments = await createDemoAssignments(data);
   return data;
 }
 
@@ -88,4 +89,35 @@ async function createDemoMarks({ classA, classB, maths, physics, mathsTeacher, p
   return { mathsUT1, mathsUT2, mathsMid, physicsQuiz, mathsB };
 }
 
-export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog];
+// Fake assignments. Dates are relative to TODAY so there are always upcoming deadlines in the demo.
+async function createDemoAssignments({ classA, maths, physics, mathsTeacher, physicsTeacher, s1, s2 }) {
+  const day = 24 * 60 * 60 * 1000;
+  const at = (days) => new Date(Date.now() + days * day);
+  const base = (teacher, cls, subject) => ({ createdBy: teacher._id, class: cls._id, subject: subject._id });
+
+  const derivatives = await Assignment.create({
+    ...base(mathsTeacher, classA, maths), title: 'Derivatives practice set', status: 'published', publishedAt: at(-3), dueAt: at(5),
+    instructions: 'Solve questions 1–10 from the worksheet shared in class. Show your working.',
+  });
+  const limits = await Assignment.create({
+    ...base(mathsTeacher, classA, maths), title: 'Limits worksheet', status: 'closed', publishedAt: at(-20), dueAt: at(-10), closedAt: at(-8),
+    instructions: 'Complete the limits worksheet (questions 1–8).',
+  });
+  const integralsDraft = await Assignment.create({
+    ...base(mathsTeacher, classA, maths), title: 'Integrals mini project', status: 'draft', dueAt: at(14),
+    instructions: 'Draft: not visible to students yet.',
+  });
+  const labReport = await Assignment.create({
+    ...base(physicsTeacher, classA, physics), title: 'Lab report: Kinematics', status: 'published', publishedAt: at(-2), dueAt: at(9),
+    instructions: 'Write up the trolley experiment: aim, method, results table, graph, conclusion.',
+  });
+
+  // Limits: Aarav on time, Diya late, Kabir missed. Lab report: Aarav already submitted.
+  await Submission.create({ assignment: limits._id, student: s1._id, note: 'Done, all 8 questions.', submittedAt: at(-12) });
+  await Submission.create({ assignment: limits._id, student: s2._id, note: 'Sorry, submitting late.', submittedAt: at(-9) });
+  await Submission.create({ assignment: labReport._id, student: s1._id, link: 'https://example.com/demo-lab-report', submittedAt: at(-1) });
+
+  return { derivatives, limits, integralsDraft, labReport };
+}
+
+export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission];

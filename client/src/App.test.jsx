@@ -21,9 +21,10 @@ function renderAt(url) {
 const studentClasses = [200, { success: true, data: { classes: [{ id: 'c1', name: 'Demo BSc CS – Sem 3 A', academicYear: '2026-27' }] } }];
 const noAnalytics = [200, { success: true, data: { subjects: [], thresholds: { strongMin: 75, improvementMin: 50, minAssessments: 2 } } }];
 const noOverview = [200, { success: true, data: { topicsNeedingAttention: [], studentsMayBenefit: [] } }];
+const noAssignmentsList = [200, { success: true, data: { assignments: [] } }];
 const noAssessments = [200, { success: true, data: { assessments: [] } }];
-const studentApi = (extra = {}) => ({ 'GET /auth/me': me(studentUser), 'GET /me/classes': studentClasses, 'GET /analytics/me': noAnalytics, ...extra });
-const teacherApi = (extra = {}) => ({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses, 'GET /assessments?limit=5': noAssessments, 'GET /analytics/teacher-overview': noOverview, ...extra });
+const studentApi = (extra = {}) => ({ 'GET /auth/me': me(studentUser), 'GET /me/classes': studentClasses, 'GET /analytics/me': noAnalytics, 'GET /assignments/mine': noAssignmentsList, ...extra });
+const teacherApi = (extra = {}) => ({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses, 'GET /assessments?limit=5': noAssessments, 'GET /analytics/teacher-overview': noOverview, 'GET /assignments': noAssignmentsList, ...extra });
 const teacherClasses = [200, { success: true, data: { totalClasses: 2, teaching: [
   { classId: 'c1', className: 'Demo BSc CS – Sem 3 A', subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', studentCount: 3 },
   { classId: 'c2', className: 'Demo BSc CS – Sem 3 B', subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', studentCount: 4 },
@@ -86,6 +87,7 @@ describe('login', () => {
       },
       'GET /me/classes': studentClasses,
       'GET /analytics/me': noAnalytics,
+      'GET /assignments/mine': noAssignmentsList,
     });
     renderAt('/login');
     await userEvent.type(await screen.findByLabelText('Email'), 'student1@demo.local');

@@ -6,6 +6,9 @@ import LoginPage from './pages/auth/LoginPage.jsx';
 import StudentDashboard from './pages/student/StudentDashboard.jsx';
 import TeacherDashboard from './pages/teacher/TeacherDashboard.jsx';
 import EnterMarksPage from './pages/teacher/EnterMarksPage.jsx';
+import TeacherAssignmentsPage from './pages/teacher/AssignmentsPage.jsx';
+import StudentAssignmentsPage from './pages/student/AssignmentsPage.jsx';
+import AssignmentDetailPage from './pages/student/AssignmentDetailPage.jsx';
 
 // Pages with charts are loaded only when opened ("code splitting"), so the login page stays small and fast.
 const AnalyticsPage = lazy(() => import('./pages/teacher/AnalyticsPage.jsx'));
@@ -34,7 +37,8 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<StudentDashboard />} />
         <Route path="marks" element={withLoading(<MarksPage />)} />
-        <Route path="assignments" element={<ComingSoonPage title="Assignments" description="Instructions, deadlines and your submission status." milestone={5} />} />
+        <Route path="assignments" element={<StudentAssignmentsPage />} />
+        <Route path="assignments/:id" element={<AssignmentDetailPage />} />
         <Route path="assistant" element={<ComingSoonPage title="AI doubt assistant" description="Ask academic questions. Answers will be AI-generated and should be checked." milestone={6} />} />
       </Route>
 
@@ -43,7 +47,7 @@ export default function App() {
         <Route path="dashboard" element={<TeacherDashboard />} />
         <Route path="marks" element={<EnterMarksPage />} />
         <Route path="analytics" element={withLoading(<AnalyticsPage />)} />
-        <Route path="assignments" element={<ComingSoonPage title="Assignments" description="Create, publish and close assignments." milestone={5} />} />
+        <Route path="assignments" element={<TeacherAssignmentsPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

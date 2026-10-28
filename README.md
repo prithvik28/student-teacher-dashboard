@@ -2,7 +2,7 @@
 
 A full-stack MERN web application aligned with **SDG 4 – Quality Education**. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
 
-> **Status: Milestone 4 (marks and topic analytics).** Sign-in, permissions, assessments, topic-wise marks entry, audit log, student and class analytics with charts work. Assignments (M5) and the AI assistant (M6) come next (see `docs/phase-0-plan.md`).
+> **Status: Milestone 5 (assignments).** Sign-in, permissions, topic-wise marks, analytics with charts, and assignments (draft → published → closed, student submissions, late flags, deadlines on dashboards) work. The AI assistant (M6) comes next (see `docs/phase-0-plan.md`).
 > Uses **synthetic (fake) demo data only**. No real student records.
 
 ## Team
@@ -112,6 +112,21 @@ There is **no public sign-up**. Teacher accounts can only be created by the seed
 | Kabir (student3) | 48%, absent for Midterm | **Needs additional support** in Derivatives; flagged for teacher |
 Physics has only one quiz, so its topics show **Not enough data yet** (we never label from one test).
 
+## Demo assignments (fake, dates relative to the day you seed)
+| Assignment | Class / subject | State | Shows |
+|---|---|---|---|
+| Derivatives practice set | A · Maths | published, due in 5 days | upcoming deadline |
+| Limits worksheet | A · Maths | closed (due 10 days ago) | Aarav on time, Diya late, Kabir missed |
+| Integrals mini project | A · Maths | draft | invisible to students |
+| Lab report: Kinematics | A · Physics | published, due in 9 days | Aarav already submitted |
+
+## How assignments work
+- **Draft** (only the teacher sees it) → **Published** (students see it and can submit) → **Closed** (no more submissions). Only drafts can be deleted; closed assignments can't be edited.
+- Publishing needs a due date in the future.
+- Students submit a note and/or an `http(s)` link (no file uploads yet). Re-submitting updates the same record.
+- **Late** is worked out when reading (submitted after the due time), so moving the deadline updates it. Not submitted + past due or closed = **Missed**.
+- Times are stored in UTC and shown in the viewer's own time zone.
+
 ## How topic analytics work
 - Topic % = (sum of marks obtained in the topic) ÷ (sum of max marks for the topic) × 100, across all assessments.
 - Absent ≠ 0: absences are skipped and shown as "Absent".
@@ -129,6 +144,8 @@ Subject { code, name, topics: [ {_id, name} ] } (topics embedded: short, fixed l
 Assessment { class, subject, title, type, date, topics: [{topic, name, maxMarks}], totalMax }
 AssessmentResult { assessment, student, class, subject, absent, topicScores: [{topic, obtained}], total, percentage }
 AuditLog { actor, action, entityType, entityId, before, after, createdAt }
+Assignment { class, subject, createdBy, title, instructions, dueAt, status: draft|published|closed, publishedAt, closedAt }
+Submission { assignment, student, note, link, submittedAt }
 ```
 | Collection | Purpose | Key rules |
 |---|---|---|
@@ -139,7 +156,9 @@ AuditLog { actor, action, entityType, entityId, before, after, createdAt }
 | teachingassignments | Teacher ↔ class ↔ subject | unique triple |
 | assessments | A test for one class + subject, with topic max marks | topics must belong to the subject; max 1–1000 |
 | assessmentresults | One student's topic marks | unique (assessment, student); 0 ≤ marks ≤ topic max |
-| auditlogs | Who changed what, when (before/after) | written on every assessment create and marks change |
+| auditlogs | Who changed what, when (before/after) | written on every assessment/marks/assignment/submission change |
+| assignments | Homework for one class + subject | status draft/published/closed; title ≤120, instructions ≤5000 |
+| submissions | A student's hand-in | unique (assignment, student); link must be http(s) |
 
 ## API (so far)
 All responses: `{ success: true, data: ... }` or `{ success: false, error: { message, fields? } }`.
@@ -160,6 +179,15 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | GET | `/api/analytics/me` | student | own subjects: overall, topics + category, trend, results |
 | GET | `/api/analytics/classes/:classId/subjects/:subjectId` | teacher of that pair | topic averages, assessment averages, students + flags |
 | GET | `/api/analytics/teacher-overview` | teacher | dashboard summary across their classes |
+| GET | `/api/assignments?classId&subjectId` | teacher | own class + subject pairs, with submitted / late counts |
+| POST | `/api/assignments` | teacher of that pair | `{ classId, subjectId, title, instructions, dueAt (ISO), publish }` |
+| PATCH | `/api/assignments/:id` | teacher of it | edit title / instructions / dueAt (409 once closed) |
+| POST | `/api/assignments/:id/publish` · `/close` | teacher of it | draft → published → closed (409 for wrong order) |
+| DELETE | `/api/assignments/:id` | teacher of it | drafts only |
+| GET | `/api/assignments/:id/submissions` | teacher of it | class list with each student's status |
+| GET | `/api/assignments/mine` | student | published + closed work in own classes, own status only |
+| GET | `/api/assignments/mine/:id` | enrolled student | drafts return 404 |
+| PUT | `/api/assignments/mine/:id/submission` | enrolled student | `{ note, link }`; 409 if closed |
 
 ## Security notes
 - **Passwords:** bcrypt hashes (cost 12). The same error for unknown email or wrong password, and similar timing.

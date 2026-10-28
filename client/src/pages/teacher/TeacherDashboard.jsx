@@ -6,13 +6,15 @@ import Alert from '../../components/ui/Alert.jsx';
 import CategoryBadge from '../../components/ui/CategoryBadge.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
-import { formatDate, formatPct } from '../../utils/format.js';
+import { formatDate, formatPct, formatDateTime } from '../../utils/format.js';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
   const classes = useApi('/me/classes'); // only the classes this teacher is assigned to
   const recent = useApi('/assessments?limit=5');
   const overview = useApi('/analytics/teacher-overview');
+  const assignments = useApi('/assignments');
+  const open = (assignments.data?.assignments || []).filter((a) => a.status === 'published').sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt));
 
   const teaching = classes.data?.teaching || [];
   const totalStudents = new Map(teaching.map((t) => [t.classId, t.studentCount]));
@@ -64,6 +66,22 @@ export default function TeacherDashboard() {
             </ul>
           )}
           <p><Link to="/teacher/marks">Enter marks</Link></p>
+        </Card>
+
+        <Card title="Open assignments">
+          {assignments.error && <Alert tone="error">{assignments.error}</Alert>}
+          {assignments.data && open.length === 0 && <EmptyState message="No open assignments." />}
+          {open.length > 0 && (
+            <ul className="plain-list">
+              {open.map((a) => (
+                <li key={a.id}>
+                  <strong>{a.title}</strong> · {a.className} · {a.subjectName}
+                  <span className="muted"> · due {formatDateTime(a.dueAt)} · {a.submitted}/{a.studentCount} submitted{a.late ? `, ${a.late} late` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p><Link to="/teacher/assignments">Manage assignments</Link></p>
         </Card>
 
         <Card title="Topics needing attention">

@@ -12,6 +12,7 @@ import classRoutes from './routes/classRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
 import assessmentRoutes from './routes/assessmentRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
+import assignmentRoutes from './routes/assignmentRoutes.js';
 import { requireCsrf } from './middleware/csrf.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -36,6 +37,7 @@ export function createApp() {
   app.use('/api/students', studentRoutes);
   app.use('/api/assessments', assessmentRoutes);
   app.use('/api/analytics', analyticsRoutes);
+  app.use('/api/assignments', assignmentRoutes);
 
   app.use('/api', notFound);
   app.use(errorHandler);
