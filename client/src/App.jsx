@@ -9,12 +9,12 @@ import EnterMarksPage from './pages/teacher/EnterMarksPage.jsx';
 import TeacherAssignmentsPage from './pages/teacher/AssignmentsPage.jsx';
 import StudentAssignmentsPage from './pages/student/AssignmentsPage.jsx';
 import AssignmentDetailPage from './pages/student/AssignmentDetailPage.jsx';
+import AssistantPage from './pages/student/AssistantPage.jsx';
 
 // Pages with charts are loaded only when opened ("code splitting"), so the login page stays small and fast.
 const AnalyticsPage = lazy(() => import('./pages/teacher/AnalyticsPage.jsx'));
 const MarksPage = lazy(() => import('./pages/student/MarksPage.jsx'));
 const withLoading = (el) => <Suspense fallback={<p role="status">Loading…</p>}>{el}</Suspense>;
-import ComingSoonPage from './pages/ComingSoonPage.jsx';
 import StatusPage from './pages/StatusPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import { useAuth, homePathFor } from './auth/AuthContext.jsx';
@@ -39,7 +39,7 @@ export default function App() {
         <Route path="marks" element={withLoading(<MarksPage />)} />
         <Route path="assignments" element={<StudentAssignmentsPage />} />
         <Route path="assignments/:id" element={<AssignmentDetailPage />} />
-        <Route path="assistant" element={<ComingSoonPage title="AI doubt assistant" description="Ask academic questions. Answers will be AI-generated and should be checked." milestone={6} />} />
+        <Route path="assistant" element={<AssistantPage />} />
       </Route>
 
       <Route path="/teacher" element={<ProtectedRoute role="teacher"><AppShell /></ProtectedRoute>}>

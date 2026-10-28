@@ -100,3 +100,10 @@ export const listAssignmentsQuerySchema = z.object({
   classId: objectId.optional(),
   subjectId: objectId.optional(),
 });
+
+export const askSchema = z
+  .object({
+    question: z.string().trim().min(5, 'Please type a longer question (at least 5 characters).').max(1000, 'Questions can be up to 1000 characters.'),
+    subjectId: objectId.optional(),
+  })
+  .strict();

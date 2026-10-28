@@ -142,9 +142,4 @@ describe('signed-in shell', () => {
     expect(btn).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('unbuilt pages say so', async () => {
-    mockApi({ 'GET /auth/me': me(studentUser) });
-    renderAt('/student/assistant');
-    expect(await screen.findByText('Planned for Milestone 6.')).toBeInTheDocument();
-  });
 });

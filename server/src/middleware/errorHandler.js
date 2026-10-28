@@ -21,9 +21,11 @@ export function errorHandler(err, req, res, next) {
     message = 'This record already exists.';
   }
 
-  if (status >= 500) console.error(`[error] ${req.method} ${req.originalUrl}: ${err.message}`); // never log bodies or secrets
+  if (status >= 500 && !err.expose) console.error(`[error] ${req.method} ${req.originalUrl}: ${err.message}`); // never log bodies or secrets
 
-  const body = { success: false, error: { message: status >= 500 ? 'Something went wrong on the server' : message } };
+  // Server errors get a generic message (no internal details leak) unless we wrote a safe message on purpose (err.expose).
+  const safe = status < 500 || err.expose;
+  const body = { success: false, error: { message: safe ? message : 'Something went wrong on the server' } };
   if (status < 500 && err.details) body.error.fields = err.details;
   res.status(status).json(body);
 }

@@ -2,7 +2,7 @@
 
 A full-stack MERN web application aligned with **SDG 4 – Quality Education**. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
 
-> **Status: Milestone 5 (assignments).** Sign-in, permissions, topic-wise marks, analytics with charts, and assignments (draft → published → closed, student submissions, late flags, deadlines on dashboards) work. The AI assistant (M6) comes next (see `docs/phase-0-plan.md`).
+> **Status: Milestone 6 (AI doubt assistant).** Sign-in, permissions, topic-wise marks, analytics with charts, assignments, and the AI doubt assistant (demo mode without a key; OpenAI with your own key) work. Next: polish, accessibility pass and deployment (see `docs/phase-0-plan.md`).
 > Uses **synthetic (fake) demo data only**. No real student records.
 
 ## Team
@@ -127,6 +127,15 @@ Physics has only one quiz, so its topics show **Not enough data yet** (we never 
 - **Late** is worked out when reading (submitted after the due time), so moving the deadline updates it. Not submitted + past due or closed = **Missed**.
 - Times are stored in UTC and shown in the viewer's own time zone.
 
+## AI doubt assistant
+- Students only: **Menu → AI doubt assistant**. Pick a subject (optional), type a question (5–1000 characters), click **Ask**.
+- **Demo mode** (default): `OPENAI_API_KEY` empty → sample answers, no cost, no internet call.
+- **Real AI**: put your own key in `server/.env` as `OPENAI_API_KEY=...`, restart `npm run dev`. The key stays on the server; the browser never sees it. Never paste it in chat, screenshots or GitHub. If OpenAI says the model isn't found, change `OPENAI_MODEL`.
+- Safety: a system prompt keeps it academic, step by step, and it explains methods instead of handing over graded answers. Emails and phone numbers are removed before anything is sent or saved. Only the question and subject name go to OpenAI — never marks, names or other student records.
+- Answers are shown as plain text (never as HTML), with an "AI can be wrong" notice.
+- Limits: `AI_QUESTIONS_PER_HOUR` per student (default 20), 20-second timeout, ~700-token answers. OpenAI failures show a friendly message.
+- History: each student sees only their own last 20 questions, can **Clear my history**, and MongoDB deletes records automatically after 90 days.
+
 ## How topic analytics work
 - Topic % = (sum of marks obtained in the topic) ÷ (sum of max marks for the topic) × 100, across all assessments.
 - Absent ≠ 0: absences are skipped and shown as "Absent".
@@ -146,6 +155,7 @@ AssessmentResult { assessment, student, class, subject, absent, topicScores: [{t
 AuditLog { actor, action, entityType, entityId, before, after, createdAt }
 Assignment { class, subject, createdBy, title, instructions, dueAt, status: draft|published|closed, publishedAt, closedAt }
 Submission { assignment, student, note, link, submittedAt }
+AiQuestion { student, subject?, question (redacted), answer, mode: openai|demo, createdAt (TTL 90 days) }
 ```
 | Collection | Purpose | Key rules |
 |---|---|---|
@@ -159,6 +169,7 @@ Submission { assignment, student, note, link, submittedAt }
 | auditlogs | Who changed what, when (before/after) | written on every assessment/marks/assignment/submission change |
 | assignments | Homework for one class + subject | status draft/published/closed; title ≤120, instructions ≤5000 |
 | submissions | A student's hand-in | unique (assignment, student); link must be http(s) |
+| aiquestions | A student's AI question + answer | private to that student; auto-deleted after 90 days |
 
 ## API (so far)
 All responses: `{ success: true, data: ... }` or `{ success: false, error: { message, fields? } }`.
@@ -188,6 +199,9 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | GET | `/api/assignments/mine` | student | published + closed work in own classes, own status only |
 | GET | `/api/assignments/mine/:id` | enrolled student | drafts return 404 |
 | PUT | `/api/assignments/mine/:id/submission` | enrolled student | `{ note, link }`; 409 if closed |
+| GET | `/api/assistant/options` | student | `{ mode: demo|openai, subjects }` |
+| POST | `/api/assistant/ask` | student | `{ question, subjectId? }`; per-student hourly limit; 503 if OpenAI fails |
+| GET / DELETE | `/api/assistant/history` | student | own last 20 / clear own history |
 
 ## Security notes
 - **Passwords:** bcrypt hashes (cost 12). The same error for unknown email or wrong password, and similar timing.

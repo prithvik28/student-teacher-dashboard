@@ -21,3 +21,14 @@ export const apiLimiter = rateLimit({
   legacyHeaders: false,
   message: tooMany('Too many requests. Please slow down.'),
 });
+
+// AI questions cost money, so each student gets a limited number per hour.
+// The limit is read on every request (AI_QUESTIONS_PER_HOUR in .env, default 20).
+export const aiLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: () => Number(process.env.AI_QUESTIONS_PER_HOUR) || 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `ai:${req.user.id}`, // per signed-in student, not per IP
+  message: tooMany('You have reached the limit of AI questions for this hour. Please try again later.'),
+});

@@ -1,7 +1,7 @@
 // Builds the FAKE demo dataset. Used by the seed script and by the automated tests.
 // Every name and email here is invented. *.demo.local addresses cannot receive mail.
 import bcrypt from 'bcryptjs';
-import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission } from '../src/models/index.js';
+import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion } from '../src/models/index.js';
 
 export async function createDemoData({ password, rounds = 12 }) {
   const passwordHash = await bcrypt.hash(password, rounds); // same demo password for all accounts
@@ -120,4 +120,4 @@ async function createDemoAssignments({ classA, maths, physics, mathsTeacher, phy
   return { derivatives, limits, integralsDraft, labReport };
 }
 
-export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission];
+export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion];
