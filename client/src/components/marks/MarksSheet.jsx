@@ -4,6 +4,9 @@ import Alert from '../ui/Alert.jsx';
 import { apiRequest } from '../../api/client.js';
 import { useApi } from '../../hooks/useApi.js';
 import { formatDate } from '../../utils/format.js';
+import Score from '../ui/Score.jsx';
+import { scoreBand } from '../../utils/scoreBand.js';
+import ScoreLegend from '../ScoreLegend.jsx';
 
 // Turns saved results into editable form state: { studentId: { absent, scores: { topicId: "8" } } }
 function toEntries(students) {
@@ -30,6 +33,12 @@ function checkRow(entry, topics) {
     if (n > t.maxMarks) return { status: 'error', message: `${t.name}: cannot be more than ${t.maxMarks}.` };
   }
   return { status: 'complete' };
+}
+
+// Band of one mark cell (obtained ÷ max), for a coloured edge on the input. The row total shows the word too.
+function cellBand(raw, max) {
+  if (raw === undefined || raw === '' || !Number.isFinite(Number(raw)) || Number(raw) > max || Number(raw) < 0) return null;
+  return scoreBand((Number(raw) / max) * 100);
 }
 
 export default function MarksSheet({ assessmentId, onBack }) {
@@ -128,7 +137,8 @@ export default function MarksSheet({ assessmentId, onBack }) {
                   {topics.map((t) => (
                     <td key={t.topic}>
                       <input
-                        type="number" inputMode="decimal" min="0" max={t.maxMarks} step="0.5" className="input-small"
+                        type="number" inputMode="decimal" min="0" max={t.maxMarks} step="0.5"
+                        className={`input-small${cellBand(entry.scores[t.topic], t.maxMarks) ? ` input--${cellBand(entry.scores[t.topic], t.maxMarks)}` : ''}`}
                         aria-label={`${s.name}, ${t.name}, out of ${t.maxMarks}`}
                         aria-invalid={err ? 'true' : 'false'}
                         disabled={entry.absent}
@@ -141,7 +151,11 @@ export default function MarksSheet({ assessmentId, onBack }) {
                     <input type="checkbox" aria-label={`${s.name} absent`} checked={entry.absent}
                       onChange={(e) => update(s.id, { absent: e.target.checked })} />
                   </td>
-                  <td>{entry.absent ? 'Absent' : rowTotal(entry)}</td>
+                  <td>
+                    {entry.absent ? 'Absent' : checkRow(entry, topics).status === 'complete'
+                      ? <Score value={Math.round((rowTotal(entry) / assessment.totalMax) * 1000) / 10}>{rowTotal(entry)}</Score>
+                      : rowTotal(entry)}
+                  </td>
                 </tr>
               );
             })}
@@ -149,6 +163,7 @@ export default function MarksSheet({ assessmentId, onBack }) {
         </table>
       </div>
 
+      <ScoreLegend />
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       <div className="actions">
         <Button onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save marks'}</Button>

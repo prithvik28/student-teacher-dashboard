@@ -1,7 +1,7 @@
 // Builds the FAKE demo dataset. Used by the seed script and by the automated tests.
 // Every name and email here is invented. *.demo.local addresses cannot receive mail.
 import bcrypt from 'bcryptjs';
-import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion } from '../src/models/index.js';
+import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion, AttendanceRecord } from '../src/models/index.js';
 
 export async function createDemoData({ password, rounds = 12 }) {
   const passwordHash = await bcrypt.hash(password, rounds); // same demo password for all accounts
@@ -50,6 +50,7 @@ export async function createDemoData({ password, rounds = 12 }) {
   const data = { classA, classB, maths, physics, mathsTeacher, physicsTeacher, s1, s2, s3, s4, s5, s6, disabled };
   data.assessments = await createDemoMarks(data);
   data.assignments = await createDemoAssignments(data);
+  data.attendance = await createDemoAttendance(data);
   return data;
 }
 
@@ -120,4 +121,22 @@ async function createDemoAssignments({ classA, maths, physics, mathsTeacher, phy
   return { derivatives, limits, integralsDraft, labReport };
 }
 
-export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion];
+// Fake attendance (fixed past days). Kabir (s3) has low Maths attendance (2 of 4 = 50%) so at-risk alerts have an example.
+async function createDemoAttendance({ classA, classB, maths, physics, mathsTeacher, physicsTeacher, s1, s2, s3, s4, s5, s6, disabled }) {
+  const day = (d) => new Date(`${d}T00:00:00Z`);
+  const reg = (cls, subject, teacher, date, statuses) => ({ class: cls._id, subject: subject._id, teacher: teacher._id, date: day(date), entries: statuses.map(([st, status]) => ({ student: st._id, status })) });
+  return AttendanceRecord.insertMany([
+    reg(classA, maths, mathsTeacher, '2026-10-05', [[s1, 'present'], [s2, 'present'], [s3, 'absent']]),
+    reg(classA, maths, mathsTeacher, '2026-10-06', [[s1, 'present'], [s2, 'late'], [s3, 'present']]),
+    reg(classA, maths, mathsTeacher, '2026-10-07', [[s1, 'present'], [s2, 'present'], [s3, 'absent']]),
+    reg(classA, maths, mathsTeacher, '2026-10-08', [[s1, 'present'], [s2, 'present'], [s3, 'present']]),
+    reg(classA, physics, physicsTeacher, '2026-10-05', [[s1, 'present'], [s2, 'present'], [s3, 'present']]),
+    reg(classA, physics, physicsTeacher, '2026-10-07', [[s1, 'present'], [s2, 'absent'], [s3, 'present']]),
+    reg(classA, physics, physicsTeacher, '2026-10-09', [[s1, 'present'], [s2, 'present'], [s3, 'present']]),
+    reg(classB, maths, mathsTeacher, '2026-10-05', [[s4, 'present'], [s5, 'absent'], [s6, 'present'], [disabled, 'absent']]),
+    reg(classB, maths, mathsTeacher, '2026-10-06', [[s4, 'present'], [s5, 'present'], [s6, 'present'], [disabled, 'absent']]),
+    reg(classB, maths, mathsTeacher, '2026-10-07', [[s4, 'late'], [s5, 'present'], [s6, 'present'], [disabled, 'absent']]),
+  ]);
+}
+
+export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion, AttendanceRecord];

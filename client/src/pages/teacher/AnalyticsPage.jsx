@@ -7,8 +7,11 @@ import CategoryBadge from '../../components/ui/CategoryBadge.jsx';
 import ClassSubjectPicker from '../../components/ClassSubjectPicker.jsx';
 import TopicBarChart from '../../components/charts/TopicBarChart.jsx';
 import ThresholdNote from '../../components/ThresholdNote.jsx';
+import Score from '../../components/ui/Score.jsx';
+import ScoreLegend from '../../components/ScoreLegend.jsx';
+import { Link } from 'react-router';
 import { useApi } from '../../hooks/useApi.js';
-import { formatDate, formatPct } from '../../utils/format.js';
+import { formatDate } from '../../utils/format.js';
 
 export default function AnalyticsPage() {
   const [pair, setPair] = useState(null);
@@ -34,12 +37,13 @@ export default function AnalyticsPage() {
               <tbody>
                 {data.topics.map((t) => (
                   <tr key={t.topicId}>
-                    <td>{t.name}</td><td>{formatPct(t.percentage)}</td><td>{t.assessmentCount}</td><td><CategoryBadge category={t.category} /></td>
+                    <td>{t.name}</td><td><Score value={t.percentage} /></td><td>{t.assessmentCount}</td><td><CategoryBadge category={t.category} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <ThresholdNote thresholds={data.thresholds} />
+            <ScoreLegend />
           </Card>
 
           <Card title="Assessments">
@@ -48,7 +52,7 @@ export default function AnalyticsPage() {
               <tbody>
                 {data.assessments.map((a) => (
                   <tr key={a.id}>
-                    <td>{a.title}</td><td>{formatDate(a.date)}</td><td>{a.entered}</td><td>{a.absent}</td><td>{formatPct(a.average)}</td>
+                    <td>{a.title}</td><td>{formatDate(a.date)}</td><td>{a.entered}</td><td>{a.absent}</td><td><Score value={a.average} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -62,8 +66,8 @@ export default function AnalyticsPage() {
                 {data.students.map((s) => (
                   <tr key={s.id}>
                     <td>{s.rollNumber}</td>
-                    <td>{s.name}</td>
-                    <td>{formatPct(s.overall)}</td>
+                    <td><Link to={`/teacher/students/${s.id}`}>{s.name}</Link></td>
+                    <td><Score value={s.overall} /></td>
                     <td>{s.supportTopics.length ? s.supportTopics.join(', ') : '—'}</td>
                     <td>{s.mayBenefitFromSupport ? <span className="category category--needs_support">May benefit from support</span> : ''}</td>
                   </tr>

@@ -5,8 +5,11 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import CategoryBadge from '../../components/ui/CategoryBadge.jsx';
 import TrendChart from '../../components/charts/TrendChart.jsx';
 import ThresholdNote from '../../components/ThresholdNote.jsx';
+import Score from '../../components/ui/Score.jsx';
+import ScoreLegend from '../../components/ScoreLegend.jsx';
+import ReportCardButton from '../../components/ReportCardButton.jsx';
 import { useApi } from '../../hooks/useApi.js';
-import { formatDate, formatPct } from '../../utils/format.js';
+import { formatDate } from '../../utils/format.js';
 
 export default function MarksPage() {
   const { data, error, loading } = useApi('/analytics/me');
@@ -16,6 +19,10 @@ export default function MarksPage() {
       <PageHeader title="My marks" description="Your marks by subject and topic. Only you and your teachers can see these." />
       {loading && <p role="status">Loading…</p>}
       {error && <Alert tone="error">{error}</Alert>}
+      {data?.subjects.length > 0 && (
+        <div className="actions"><ReportCardButton /></div>
+      )}
+      {data?.subjects.length > 0 && <ScoreLegend />}
       {data && data.subjects.length === 0 && <EmptyState message="No assessment data available yet." />}
       {data?.subjects.map((s) => (
         <section key={s.subjectId} className="subject-section" aria-labelledby={`subj-${s.subjectId}`}>
@@ -24,7 +31,7 @@ export default function MarksPage() {
           </h2>
           <div className="grid">
             <Card title="Overall">
-              <p className="big-number">{formatPct(s.overall.percentage)}</p>
+              <p className="big-number"><Score value={s.overall.percentage} strong /></p>
               <p className="muted">across {s.overall.assessmentCount} assessment{s.overall.assessmentCount === 1 ? '' : 's'}</p>
             </Card>
             <Card title="Trend">
@@ -43,7 +50,7 @@ export default function MarksPage() {
                     <tr key={t.topicId}>
                       <td>{t.name}</td>
                       <td>{t.obtained} / {t.max}</td>
-                      <td>{formatPct(t.percentage)}</td>
+                      <td><Score value={t.percentage} /></td>
                       <td><CategoryBadge category={t.category} /></td>
                     </tr>
                   ))}
@@ -62,7 +69,7 @@ export default function MarksPage() {
                     <td>{r.title}</td>
                     <td>{formatDate(r.date)}</td>
                     <td>{r.absent ? 'Absent' : `${r.total} / ${r.totalMax}`}</td>
-                    <td>{r.absent ? '—' : formatPct(r.percentage)}</td>
+                    <td>{r.absent ? '—' : <Score value={r.percentage} />}</td>
                   </tr>
                 ))}
               </tbody>

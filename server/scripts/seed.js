@@ -1,17 +1,19 @@
-// Fills the database with FAKE demo data for development.
+// Fills the database with the FAKE course data (5 subjects, 10 teachers, 6 sections, ~255 students).
 //   npm run seed        -> only runs on an empty database
 //   npm run seed:reset  -> DELETES all demo collections (users, classes, subjects, enrollments,
 //                          teaching assignments, assessments, results, audit logs,
-//                          assignments, submissions) first
+//                          assignments, submissions, attendance) first
 import mongoose from 'mongoose';
 import { env } from '../src/config/env.js';
 import { connectDB } from '../src/config/db.js';
 import { User } from '../src/models/index.js';
-import { createDemoData, DEMO_COLLECTIONS } from './demoData.js';
+import { DEMO_COLLECTIONS } from './demoData.js';
+import { createCourseData, TEACHERS, SUBJECTS } from './courseData.js';
 
 const reset = process.argv.includes('--reset');
 
 async function main() {
+  const started = Date.now();
   if (env.isProduction) throw new Error('Refusing to seed demo data when NODE_ENV=production.');
   if (env.seedDemoPassword.length < 8) throw new Error('Set SEED_DEMO_PASSWORD (8+ characters) in server/.env first.');
 
@@ -19,21 +21,24 @@ async function main() {
 
   if (reset) {
     for (const Model of DEMO_COLLECTIONS) await Model.deleteMany({});
-    console.log('Reset: removed existing users, classes, subjects, enrollments, teaching assignments, assessments, results, audit logs, assignments and submissions.');
+    console.log('Reset: removed existing users, classes, subjects, enrollments, teaching assignments, assessments, results, audit logs, assignments, submissions and attendance.');
   } else if (await User.exists({})) {
     throw new Error('The database already has users. To wipe and re-create the demo data, run: npm run seed:reset');
   }
 
   await Promise.all(DEMO_COLLECTIONS.map((M) => M.syncIndexes())); // make sure unique indexes exist
-  await createDemoData({ password: env.seedDemoPassword, rounds: env.bcryptRounds });
+  console.log('Creating the course data (this can take a minute on Atlas)...');
+  const c = await createCourseData({ password: env.seedDemoPassword, rounds: env.bcryptRounds });
 
-  console.log('Demo data created (all FAKE):');
-  console.log('  Teachers: teacher.maths@demo.local, teacher.physics@demo.local');
-  console.log('  Students: student1@demo.local ... student6@demo.local');
-  console.log('  Fake marks: 5 assessments (Maths A x3, Physics A x1, Maths B x1)');
-  console.log('  Fake assignments: 4 (1 draft, 2 published, 1 closed)');
-  console.log('  Disabled account (to test blocking): disabled@demo.local');
+  console.log('Course data created (all FAKE):');
+  console.log(`  ${c.subjects} subjects, ${c.sections} sections (A-F), ${c.teachers} teachers, ${c.students} students`);
+  console.log(`  ${c.assessments} assessments (${c.results} marks), ${c.assignments} assignments (${c.submissions} submissions)`);
+  console.log(`  ${c.attendanceRegisters} attendance registers (${c.attendanceDays} class days per section × subject, ${c.lowAttendanceStudents} students with low attendance)`);
+  console.log('  Teacher logins:');
+  for (const t of TEACHERS) console.log(`    ${t.key.padEnd(4)} ${t.name.padEnd(16)} ${SUBJECTS.find((s) => s.key === t.subject).name.padEnd(13)} ${t.email}`);
+  console.log('  Student logins: stu.a01@demo.local ... stu.f43@demo.local (section letter + roll number)');
   console.log('  Password for all: the SEED_DEMO_PASSWORD value in server/.env');
+  console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)} s.`);
 }
 
 main()

@@ -23,8 +23,12 @@ const noAnalytics = [200, { success: true, data: { subjects: [], thresholds: { s
 const noOverview = [200, { success: true, data: { topicsNeedingAttention: [], studentsMayBenefit: [] } }];
 const noAssignmentsList = [200, { success: true, data: { assignments: [] } }];
 const noAssessments = [200, { success: true, data: { assessments: [] } }];
-const studentApi = (extra = {}) => ({ 'GET /auth/me': me(studentUser), 'GET /me/classes': studentClasses, 'GET /analytics/me': noAnalytics, 'GET /assignments/mine': noAssignmentsList, ...extra });
-const teacherApi = (extra = {}) => ({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses, 'GET /assessments?limit=5': noAssessments, 'GET /analytics/teacher-overview': noOverview, 'GET /assignments': noAssignmentsList, ...extra });
+const noAverages = [200, { success: true, data: { subjects: [], bands: { goodMin: 75, weakBelow: 40 } } }];
+const noAttendance = [200, { success: true, data: { subjects: [], overall: { sessions: 0, present: 0, late: 0, absent: 0, percentage: null }, thresholds: { attendanceBelow: 75 } } }];
+const noAtRisk = [200, { success: true, data: { students: [], pairsChecked: 2, rules: {} } }];
+const studentDashboardApi = { 'GET /me/classes': studentClasses, 'GET /analytics/me': noAnalytics, 'GET /assignments/mine': noAssignmentsList, 'GET /analytics/me/subject-averages': noAverages, 'GET /attendance/me': noAttendance };
+const studentApi = (extra = {}) => ({ 'GET /auth/me': me(studentUser), ...studentDashboardApi, ...extra });
+const teacherApi = (extra = {}) => ({ 'GET /auth/me': me(teacherUser), 'GET /me/classes': teacherClasses, 'GET /assessments?limit=5': noAssessments, 'GET /analytics/teacher-overview': noOverview, 'GET /assignments': noAssignmentsList, 'GET /analytics/at-risk': noAtRisk, ...extra });
 const teacherClasses = [200, { success: true, data: { totalClasses: 2, teaching: [
   { classId: 'c1', className: 'Demo BSc CS – Sem 3 A', subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', studentCount: 3 },
   { classId: 'c2', className: 'Demo BSc CS – Sem 3 B', subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', studentCount: 4 },
@@ -85,9 +89,7 @@ describe('login', () => {
         expect(JSON.parse(opts.body)).toEqual({ email: 'student1@demo.local', password: 'password123' });
         return me(studentUser);
       },
-      'GET /me/classes': studentClasses,
-      'GET /analytics/me': noAnalytics,
-      'GET /assignments/mine': noAssignmentsList,
+      ...studentDashboardApi,
     });
     renderAt('/login');
     await userEvent.type(await screen.findByLabelText('Email'), 'student1@demo.local');

@@ -16,6 +16,8 @@ import assessmentRoutes from './routes/assessmentRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import assignmentRoutes from './routes/assignmentRoutes.js';
 import assistantRoutes from './routes/assistantRoutes.js';
+import attendanceRoutes from './routes/attendanceRoutes.js';
+import studyPlanRoutes from './routes/studyPlanRoutes.js';
 import { requireCsrf } from './middleware/csrf.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -44,6 +46,8 @@ export function createApp({ clientDist } = {}) {
   app.use('/api/analytics', analyticsRoutes);
   app.use('/api/assignments', assignmentRoutes);
   app.use('/api/assistant', assistantRoutes);
+  app.use('/api/attendance', attendanceRoutes);
+  app.use('/api/study-plan', studyPlanRoutes);
 
   app.use('/api', notFound);
 

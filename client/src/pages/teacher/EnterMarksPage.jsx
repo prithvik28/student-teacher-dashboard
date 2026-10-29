@@ -8,7 +8,8 @@ import ClassSubjectPicker from '../../components/ClassSubjectPicker.jsx';
 import NewAssessmentForm from '../../components/marks/NewAssessmentForm.jsx';
 import MarksSheet from '../../components/marks/MarksSheet.jsx';
 import { useApi } from '../../hooks/useApi.js';
-import { formatDate, formatPct } from '../../utils/format.js';
+import { formatDate } from '../../utils/format.js';
+import Score from '../../components/ui/Score.jsx';
 
 // Three views on one page: list of assessments -> new assessment form -> marks sheet.
 export default function EnterMarksPage() {
@@ -49,7 +50,7 @@ export default function EnterMarksPage() {
                     <td>{formatDate(a.date)}</td>
                     <td>{a.totalMax}</td>
                     <td>{a.resultsEntered} / {a.studentCount}</td>
-                    <td>{formatPct(a.classAverage)}</td>
+                    <td><Score value={a.classAverage} /></td>
                     <td><Button variant="secondary" onClick={() => setView({ name: 'sheet', id: a.id })}>Open marks sheet</Button></td>
                   </tr>
                 ))}

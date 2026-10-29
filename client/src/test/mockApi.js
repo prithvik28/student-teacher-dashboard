@@ -8,7 +8,7 @@ export function mockApi(routes) {
     const path = String(url).replace(/^\/api/, '');
     const route = routes[`${method} ${path}`];
     if (!route) return { ok: false, status: 404, json: async () => ({ success: false, error: { message: 'Route not found' } }) };
-    const [status, body] = typeof route === 'function' ? route(opts) : route;
+    const [status, body] = typeof route === 'function' ? await route(opts) : route;
     return { ok: status < 400, status, json: async () => body };
   });
 }

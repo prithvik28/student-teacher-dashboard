@@ -1,9 +1,12 @@
 import mongoose from 'mongoose';
 import { Assessment, AssessmentResult, Enrollment, Subject, TeachingAssignment } from '../models/index.js';
-import { teacherTeachesClassSubject } from '../services/accessService.js';
+import { teacherTeachesClassSubject, teacherTeachesClass, canAccessStudent } from '../services/accessService.js';
+import { studentSubjects, teacherSubjectIdsForStudent } from '../services/studentPerformanceService.js';
+import { studentAttendance } from '../services/attendanceService.js';
+import { atRiskForTeacher } from '../services/atRiskService.js';
 import { topicBreakdown, overall, trend } from '../services/analyticsService.js';
 import { computeClassSubject } from '../services/classAnalytics.js';
-import { analyticsConfig } from '../config/analytics.js';
+import { analyticsConfig, atRiskConfig, scoreBands } from '../config/analytics.js';
 import { httpError } from '../utils/httpError.js';
 
 // GET /api/analytics/me: a student's OWN performance, per subject. The student id comes from the session, never the URL.
@@ -77,4 +80,43 @@ export async function teacherOverview(req, res) {
   }
   topicsNeedingAttention.sort((x, y) => x.percentage - y.percentage);
   res.json({ success: true, data: { topicsNeedingAttention, studentsMayBenefit } });
+}
+
+// ---- Milestone 8a ----
+const averagesOnly = (subjects) => subjects.map(({ topics, ...rest }) => rest); // the chart needs no topic detail
+
+// GET /api/analytics/me/subject-averages: the student's average % in every subject + the class average.
+export async function mySubjectAverages(req, res) {
+  const subjects = await studentSubjects(req.user.id);
+  res.json({ success: true, data: { subjects: averagesOnly(subjects), bands: scoreBands } });
+}
+
+// GET /api/analytics/students/:id/subject-averages: teacher view of one student, ONLY the subjects they teach that student.
+export async function studentSubjectAverages(req, res) {
+  const studentId = req.valid.params.id;
+  if (!(await canAccessStudent(req.user, studentId))) throw httpError(403, 'You do not have access to this student.');
+  const subjectIds = await teacherSubjectIdsForStudent(req.user.id, studentId);
+  const subjects = await studentSubjects(studentId, { subjectIds });
+  const att = await studentAttendance(studentId, subjectIds);
+  res.json({
+    success: true,
+    data: {
+      subjects: averagesOnly(subjects).map((s) => ({ ...s, attendance: att.subjects.get(s.subjectId)?.percentage ?? null })),
+      bands: scoreBands,
+      scope: 'Only the subject(s) you teach this student.',
+    },
+  });
+}
+
+// GET /api/analytics/at-risk?classId&subjectId: at-risk students in the teacher's OWN sections / subject.
+export async function atRisk(req, res) {
+  const { classId, subjectId } = req.valid.query;
+  if (classId && subjectId && !(await teacherTeachesClassSubject(req.user.id, classId, subjectId))) {
+    throw httpError(403, 'You do not teach this subject in this class.');
+  }
+  if (classId && !subjectId && !(await teacherTeachesClass(req.user.id, classId))) {
+    throw httpError(403, 'You do not teach this class.');
+  }
+  const { students, pairs } = await atRiskForTeacher(req.user.id, { classId, subjectId });
+  res.json({ success: true, data: { students, pairsChecked: pairs, rules: atRiskConfig } });
 }

@@ -107,3 +107,23 @@ export const askSchema = z
     subjectId: objectId.optional(),
   })
   .strict();
+
+// ---- Milestone 8a ----
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a valid date (YYYY-MM-DD).');
+
+export const attendanceQuerySchema = z.object({ date: day.optional() });
+
+export const saveAttendanceSchema = z
+  .object({
+    date: day,
+    entries: z
+      .array(z.object({ studentId: objectId, status: z.enum(['present', 'absent', 'late'], { error: 'Status must be present, absent or late.' }) }).strict())
+      .min(1, 'Nothing to save.')
+      .max(200),
+  })
+  .strict();
+
+export const atRiskQuerySchema = z.object({
+  classId: objectId.optional(),
+  subjectId: objectId.optional(),
+});

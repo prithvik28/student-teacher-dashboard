@@ -1,18 +1,27 @@
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import CategoryBadge from '../../components/ui/CategoryBadge.jsx';
+import Score from '../../components/ui/Score.jsx';
+import ScoreLegend from '../../components/ScoreLegend.jsx';
+import ReportCardButton from '../../components/ReportCardButton.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
-import { formatPct, formatDateTime, relativeDue } from '../../utils/format.js';
+import { formatDateTime, relativeDue } from '../../utils/format.js';
+
+// The chart library is big, so the chart loads separately (keeps the first page load fast).
+const SubjectAverageChart = lazy(() => import('../../components/charts/SubjectAverageChart.jsx'));
 
 export default function StudentDashboard() {
   const { user } = useAuth();
   const classes = useApi('/me/classes');
   const analytics = useApi('/analytics/me');
   const assignments = useApi('/assignments/mine');
+  const averages = useApi('/analytics/me/subject-averages');
+  const attendance = useApi('/attendance/me');
   const pending = (assignments.data?.assignments || []).filter((a) => a.status === 'pending').slice(0, 5);
   const missed = (assignments.data?.assignments || []).filter((a) => a.status === 'missed').length;
 
@@ -47,7 +56,7 @@ export default function StudentDashboard() {
               <ul className="plain-list">
                 {subjects.map((s) => (
                   <li key={s.subjectId}>
-                    {s.subjectName}: <strong>{formatPct(s.overall.percentage)}</strong>
+                    {s.subjectName}: <Score value={s.overall.percentage} strong />
                     <span className="muted"> · {s.overall.assessmentCount} assessment{s.overall.assessmentCount === 1 ? '' : 's'}</span>
                   </li>
                 ))}
@@ -82,13 +91,53 @@ export default function StudentDashboard() {
             <ul className="plain-list">
               {practise.map((t) => (
                 <li key={`${t.subjectName}-${t.topicId}`}>
-                  {t.subjectName}: {t.name} ({formatPct(t.percentage)}) <CategoryBadge category={t.category} />
+                  {t.subjectName}: {t.name} <Score value={t.percentage} /> <CategoryBadge category={t.category} />
                 </li>
               ))}
             </ul>
           )}
+          {analytics.data && <p><Link to="/student/study-plan">Open my study plan</Link></p>}
+        </Card>
+
+        <Card title="Attendance">
+          {attendance.error && <Alert tone="error">{attendance.error}</Alert>}
+          {attendance.data && attendance.data.overall.sessions === 0 && <EmptyState message="No attendance recorded yet." />}
+          {attendance.data && attendance.data.overall.sessions > 0 && (
+            <>
+              <p className="big-number"><Score value={attendance.data.overall.percentage} strong /></p>
+              <p className="muted small">overall, across {attendance.data.overall.sessions} classes</p>
+              <p><Link to="/student/attendance">Attendance by subject</Link></p>
+            </>
+          )}
         </Card>
       </div>
+
+      <section className="card card--wide" aria-labelledby="subject-averages-title">
+        <div className="card__header">
+          <h2 id="subject-averages-title" className="card__title">Average by subject</h2>
+          <ReportCardButton />
+        </div>
+        {averages.loading && <p role="status">Loading…</p>}
+        {averages.error && <Alert tone="error">{averages.error}</Alert>}
+        {averages.data && averages.data.subjects.length === 0 && <EmptyState message="No subjects yet." />}
+        {averages.data?.subjects.length > 0 && (
+          <>
+            <Suspense fallback={<p role="status">Loading chart…</p>}>
+              <SubjectAverageChart subjects={averages.data.subjects} label="Your average percentage in each subject, with the class average" />
+            </Suspense>
+            <table className="table">
+              <caption className="visually-hidden">Your average and the class average per subject</caption>
+              <thead><tr><th scope="col">Subject</th><th scope="col">Your average</th><th scope="col">Class average</th></tr></thead>
+              <tbody>
+                {averages.data.subjects.map((s) => (
+                  <tr key={s.subjectId}><td>{s.subjectName}</td><td><Score value={s.average} /></td><td><Score value={s.classAverage} /></td></tr>
+                ))}
+              </tbody>
+            </table>
+            <ScoreLegend />
+          </>
+        )}
+      </section>
     </>
   );
 }

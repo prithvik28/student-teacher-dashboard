@@ -6,6 +6,8 @@ export const NAVIGATION = {
     { path: '/student/dashboard', label: 'Dashboard' },
     { path: '/student/marks', label: 'My marks' },
     { path: '/student/assignments', label: 'Assignments' },
+    { path: '/student/attendance', label: 'Attendance' },
+    { path: '/student/study-plan', label: 'Study plan' },
     { path: '/student/assistant', label: 'AI doubt assistant' },
   ],
   teacher: [
@@ -13,6 +15,8 @@ export const NAVIGATION = {
     { path: '/teacher/marks', label: 'Enter marks' },
     { path: '/teacher/analytics', label: 'Class analytics' },
     { path: '/teacher/assignments', label: 'Assignments' },
+    { path: '/teacher/attendance', label: 'Attendance' },
+    { path: '/teacher/at-risk', label: 'At-risk students' },
   ],
 };
 

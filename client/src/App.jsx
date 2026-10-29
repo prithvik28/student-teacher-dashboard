@@ -10,6 +10,11 @@ import TeacherAssignmentsPage from './pages/teacher/AssignmentsPage.jsx';
 import StudentAssignmentsPage from './pages/student/AssignmentsPage.jsx';
 import AssignmentDetailPage from './pages/student/AssignmentDetailPage.jsx';
 import AssistantPage from './pages/student/AssistantPage.jsx';
+import StudentAttendancePage from './pages/student/AttendancePage.jsx';
+import StudyPlanPage from './pages/student/StudyPlanPage.jsx';
+import TeacherAttendancePage from './pages/teacher/AttendancePage.jsx';
+import AtRiskPage from './pages/teacher/AtRiskPage.jsx';
+import StudentDetailPage from './pages/teacher/StudentDetailPage.jsx';
 
 // Pages with charts are loaded only when opened ("code splitting"), so the login page stays small and fast.
 const AnalyticsPage = lazy(() => import('./pages/teacher/AnalyticsPage.jsx'));
@@ -40,6 +45,8 @@ export default function App() {
         <Route path="assignments" element={<StudentAssignmentsPage />} />
         <Route path="assignments/:id" element={<AssignmentDetailPage />} />
         <Route path="assistant" element={<AssistantPage />} />
+        <Route path="attendance" element={<StudentAttendancePage />} />
+        <Route path="study-plan" element={<StudyPlanPage />} />
       </Route>
 
       <Route path="/teacher" element={<ProtectedRoute role="teacher"><AppShell /></ProtectedRoute>}>
@@ -48,6 +55,9 @@ export default function App() {
         <Route path="marks" element={<EnterMarksPage />} />
         <Route path="analytics" element={withLoading(<AnalyticsPage />)} />
         <Route path="assignments" element={<TeacherAssignmentsPage />} />
+        <Route path="attendance" element={<TeacherAttendancePage />} />
+        <Route path="at-risk" element={<AtRiskPage />} />
+        <Route path="students/:id" element={<StudentDetailPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

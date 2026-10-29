@@ -9,3 +9,4 @@ export { AuditLog } from './AuditLog.js';
 export { Assignment } from './Assignment.js';
 export { Submission } from './Submission.js';
 export { AiQuestion } from './AiQuestion.js';
+export { AttendanceRecord } from './AttendanceRecord.js';

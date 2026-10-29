@@ -35,3 +35,8 @@ export function relativeDue(value, now = new Date()) {
   const text = hours < 24 ? `${hours} hour${hours === 1 ? '' : 's'}` : `${Math.round(hours / 24)} day${Math.round(hours / 24) === 1 ? '' : 's'}`;
   return ms >= 0 ? `in ${text}` : `${text} ago`;
 }
+
+// Today's date as "YYYY-MM-DD" in the user's own time zone (for <input type="date">).
+export function todayInput(now = new Date()) {
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}

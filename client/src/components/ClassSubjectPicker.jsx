@@ -3,7 +3,8 @@ import { useApi } from '../hooks/useApi.js';
 
 // Dropdown of the class + subject pairs THIS teacher teaches (from the server, so it's always scoped).
 // value / onChange use the teaching row object ({ classId, subjectId, className, subjectName, topics, ... }).
-export default function ClassSubjectPicker({ value, onChange }) {
+// emptyLabel: text of the blank option (e.g. "All my sections" when blank means "everything").
+export default function ClassSubjectPicker({ value, onChange, emptyLabel = 'Choose…' }) {
   const { data, error, loading } = useApi('/me/classes');
   if (loading) return <p role="status">Loading your classes…</p>;
   if (error) return <Alert tone="error">{error}</Alert>;
@@ -19,7 +20,7 @@ export default function ClassSubjectPicker({ value, onChange }) {
         value={value ? key(value) : ''}
         onChange={(e) => onChange(rows.find((r) => key(r) === e.target.value) || null)}
       >
-        <option value="">Choose…</option>
+        <option value="">{emptyLabel}</option>
         {rows.map((r) => (
           <option key={key(r)} value={key(r)}>
             {r.className} · {r.subjectName}
