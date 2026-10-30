@@ -212,7 +212,6 @@ details summary { cursor: pointer; }
 /* ---- Milestone 8a: score colours, attendance, at-risk, study plan ---- */
 /* Score bands: text colour + tinted background + a symbol, so meaning is never colour alone. All pass WCAG AA. */
 .score { display: inline-flex; align-items: center; gap: 0.25em; border-radius: 999px; padding: 0 0.5em; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
-.score__icon { font-size: 0.85em; font-weight: 700; }
 .score--good { background: #e7f5ec; color: var(--color-ok); border-color: #a9d8b8; }
 .score--average { background: var(--color-warn-soft); color: #7a5600; border-color: #f0d58a; }
 .score--weak { background: var(--color-bad-soft); color: var(--color-bad); border-color: #f2b8b5; }

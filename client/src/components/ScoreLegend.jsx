@@ -11,7 +11,7 @@ export default function ScoreLegend({ bands = SCORE_BANDS }) {
     <ul className="legend" aria-label="Score colours">
       {items.map(([band, range]) => (
         <li key={band}>
-          <span className={`score score--${band}`}><span aria-hidden="true" className="score__icon">{BAND_INFO[band].icon}</span>{BAND_INFO[band].label}</span>
+          <span className={`score score--${band}`}>{BAND_INFO[band].label}</span>
           <span className="muted small"> {range}</span>
         </li>
       ))}

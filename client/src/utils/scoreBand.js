@@ -5,11 +5,12 @@
 //   Weak    (red)   <  40%
 export const SCORE_BANDS = { goodMin: 75, weakBelow: 40 };
 
-// Words + a symbol for each band, so the meaning is never colour alone.
+// A word for each band. It is shown in the legend and read out by screen readers,
+// so the meaning is never colour alone.
 export const BAND_INFO = {
-  good: { label: 'Good', icon: '✓' },
-  average: { label: 'Average', icon: '–' },
-  weak: { label: 'Weak', icon: '!' },
+  good: { label: 'Good' },
+  average: { label: 'Average' },
+  weak: { label: 'Weak' },
 };
 
 // 'good' | 'average' | 'weak' | null (no data)
