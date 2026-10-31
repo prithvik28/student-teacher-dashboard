@@ -87,7 +87,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, main:focus-visible {
 }
 .login__app-name { font-size: 1.9rem; line-height: 1.2; margin: 0 0 var(--space-2); }
 .login__tagline { font-size: 1.05rem; margin: 0 0 var(--space-4); color: #e3eefa; }
-.login__sdg { display: inline-block; background: #c5192d; color: #fff; font-weight: 700; font-size: 0.8rem; border-radius: 4px; padding: 0 var(--space-2); margin-right: var(--space-1); vertical-align: 1px; }
 .login__features { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); }
 .login__features li { display: flex; gap: var(--space-3); align-items: flex-start; }
 .login__tick { flex-shrink: 0; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: rgba(255, 255, 255, 0.2); font-weight: 700; }

@@ -42,13 +42,14 @@ describe('scoreBand helper', () => {
 });
 
 describe('login page (redesign)', () => {
-  it('shows the brand panel with the SDG 4 tagline and the footer text', async () => {
+  it('shows the brand panel with the tagline and the footer text', async () => {
     mockApi({ 'GET /auth/me': signedOut });
     renderAt('/login');
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Student–Teacher Dashboard' })).toBeInTheDocument();
-    expect(screen.getByText(/Quality Education/)).toBeInTheDocument();
-    expect(screen.getByText(/Student–Teacher Dashboard · SDG 4 · Demo data/)).toBeInTheDocument();
+    expect(screen.getByText(/Clear, timely feedback/)).toBeInTheDocument();
+    expect(screen.queryByText(/SDG/)).toBeNull();
+    expect(screen.getByText(/Student–Teacher Dashboard · Demo data/)).toBeInTheDocument();
     expect(screen.queryByText(/Development build/)).toBeNull();
   });
 

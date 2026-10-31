@@ -61,7 +61,7 @@ export default function LoginPage() {
           <p className="login__logo" aria-hidden="true">STD</p>
           <h2 id="brand-title" className="login__app-name">Student–Teacher Dashboard</h2>
           <p className="login__tagline">
-            <span className="login__sdg">SDG 4</span> Quality Education: clear, timely feedback for every student.
+            Clear, timely feedback for every student.
           </p>
           <ul className="login__features">
             {FEATURES.map(([title, text]) => (
@@ -124,7 +124,7 @@ export default function LoginPage() {
           </div>
 
           <p className="login__footer muted">
-            Student–Teacher Dashboard · SDG 4 · Demo data. <Link to="/status">System status</Link>
+            Student–Teacher Dashboard · Demo data. <Link to="/status">System status</Link>
           </p>
         </div>
       </section>

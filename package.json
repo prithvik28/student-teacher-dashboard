@@ -1,7 +1,7 @@
 {
   "name": "student-teacher-dashboard",
   "private": true,
-  "description": "Student–Teacher Dashboard (MERN, SDG 4 – Quality Education)",
+  "description": "Student–Teacher Dashboard (MERN)",
   "workspaces": [
     "server",
     "client"

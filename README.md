@@ -1,6 +1,6 @@
 # Student–Teacher Dashboard
 
-A full-stack MERN web application aligned with **SDG 4 – Quality Education**. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
+A full-stack MERN web application for schools and colleges. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
 
 > **Status: Milestone 8a.** Sign-in, permissions, topic-wise marks, analytics with charts, assignments, the AI doubt assistant, attendance, at-risk alerts, weak-topic study plans, PDF report cards, subject-average charts and colour-coded scores work. Deployment guide: `docs/deployment.md`.
 > Uses **synthetic (fake) demo data only**. No real student records.
@@ -21,7 +21,7 @@ A full-stack MERN web application aligned with **SDG 4 – Quality Education**. 
 - **At-risk students** list with reason badges, sorted by severity, linking to a **student page** (subject-average chart + report card PDF for the teacher's subject)
 - Assignments: draft → publish → close, submissions with late / missed status
 
-**Everywhere:** marks and percentages are colour-coded green / amber / red, always with a symbol and a word too (see "Score colours").
+**Everywhere:** marks and percentages are colour-coded green / amber / red, shown as the coloured percentage only, with a hidden word (Good / Average / Weak) for screen readers (see "Score colours").
 
 ## Team
 | Member | Role / areas | Contributions |
@@ -196,9 +196,9 @@ Same thresholds on the server (`server/src/config/analytics.js` → `scoreBands`
 
 | Band | Range | Shown as |
 |---|---|---|
-| Good (green) | ≥ 75% | ✓ 82% (screen readers: "82%, Good") |
-| Average (amber) | 40–74.9% | – 55% |
-| Weak (red) | < 40% | ! 32% |
+| Good (green) | ≥ 75% | 82% in green (screen readers: "82%, Good") |
+| Average (amber) | 40–74.9% | 55% in amber |
+| Weak (red) | < 40% | 32% in red |
 
 Used for marks tables, marks sheet totals (and a coloured edge on each mark cell), analytics tables and charts, the subject-average chart, attendance %, and the PDF (which prints the word, e.g. "65% (Average)"). Colours meet WCAG AA contrast, and a legend is shown next to coloured values. Change with `SCORE_GOOD_MIN` / `SCORE_WEAK_BELOW` on the server **and** `SCORE_BANDS` in the client helper.
 

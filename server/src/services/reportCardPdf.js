@@ -23,7 +23,7 @@ export function renderReportCard(data, { appName = 'Student–Teacher Dashboard'
     // Header band
     doc.rect(0, 0, doc.page.width, 86).fill(COLORS.brand);
     doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(20).text(appName, left, 24, { width });
-    doc.font('Helvetica').fontSize(11).text('Progress report card · SDG 4 – Quality Education', left, 52, { width });
+    doc.font('Helvetica').fontSize(11).text('Progress report card', left, 52, { width });
 
     // Demo notice
     doc.roundedRect(left, 100, width, 26, 4).fill('#fff6e0');
