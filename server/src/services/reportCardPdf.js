@@ -1,15 +1,16 @@
 import PDFDocument from 'pdfkit';
-import { gradeScale, scoreBands } from '../config/analytics.js';
+import { gradeScale, scoreBands, scoreBand, LEVEL_LABELS } from '../config/analytics.js';
+import { BRAND_NAME } from '../config/brand.js';
 
 // Draws the report card PDF with pdfkit and returns it as a Buffer.
 // Uses the built-in Helvetica font (no font files needed). Colours match the app's bands, and every
-// coloured value also has a text label (Good / Average / Weak), so it still reads in black and white.
-const COLORS = { good: '#1b7a3d', average: '#8a6100', weak: '#b42318', none: '#566170', text: '#1b2430', muted: '#566170', line: '#dfe3e8', brand: '#1d5fa8' };
-const BAND_LABEL = { good: 'Good', average: 'Average', weak: 'Weak' };
+// coloured value also has a text label (Strong / Satisfactory / Needs improvement / Remedial), so it still reads in black and white.
+const COLORS = { strong: '#1f7a55', satisfactory: '#2b67a8', needs_improvement: '#9a5418', remedial: '#b42318', none: '#566170', text: '#2a2540', muted: '#5f5a75', line: '#e4e0f2', brand: '#6c5ce7' };
+const BAND_LABEL = { strong: 'Strong', satisfactory: 'Satisfactory', needs_improvement: 'Needs improvement', remedial: 'Remedial' };
 const pct = (v) => (v === null || v === undefined ? '—' : `${v}%`);
-const bandOf = (v) => (v === null || v === undefined ? null : v >= scoreBands.goodMin ? 'good' : v >= scoreBands.weakBelow ? 'average' : 'weak');
+const bandOf = (v) => scoreBand(v);
 
-export function renderReportCard(data, { appName = 'Student–Teacher Dashboard' } = {}) {
+export function renderReportCard(data, { appName = BRAND_NAME } = {}) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 48, info: { Title: `Report card – ${data.student.name}`, Author: appName, Subject: 'Demo report card (synthetic data)' } });
     const chunks = [];
@@ -22,8 +23,9 @@ export function renderReportCard(data, { appName = 'Student–Teacher Dashboard'
 
     // Header band
     doc.rect(0, 0, doc.page.width, 86).fill(COLORS.brand);
-    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(20).text(appName, left, 24, { width });
-    doc.font('Helvetica').fontSize(11).text('Progress report card', left, 52, { width });
+    // Only the report title at the top (the app name is not printed here, by request).
+    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(22).text('Progress report card', left, 22, { width });
+    doc.font('Helvetica').fontSize(11).text(`${data.section} · ${data.academicYear}`, left, 54, { width });
 
     // Demo notice
     doc.roundedRect(left, 100, width, 26, 4).fill('#fff6e0');
@@ -86,7 +88,7 @@ export function renderReportCard(data, { appName = 'Student–Teacher Dashboard'
     doc.fillColor(COLORS.text).font('Helvetica-Bold').fontSize(13).text('Topics to work on', left, y);
     y += 20;
     if (data.weakTopics.length === 0) {
-      doc.fillColor(COLORS.muted).font('Helvetica').fontSize(10).text(`No topics below ${scoreBands.goodMin}% – well done.`, left, y, { width });
+      doc.fillColor(COLORS.muted).font('Helvetica').fontSize(10).text(`No topics below ${scoreBands.satisfactoryMin}% – well done.`, left, y, { width });
       y += 16;
     } else {
       for (const t of data.weakTopics) {
@@ -104,7 +106,7 @@ export function renderReportCard(data, { appName = 'Student–Teacher Dashboard'
     const scale = gradeScale.map((g, i) => (i === 0 ? `${g.grade} ≥ ${g.min}%` : `${g.grade} ${g.min}–${gradeScale[i - 1].min - 0.1}%`)).join('   ·   ');
     doc.fillColor(COLORS.muted).font('Helvetica').fontSize(9).text(scale.replace('≥', '>='), left, y, { width });
     y += 14;
-    doc.text(`Colour bands: Good >= ${scoreBands.goodMin}%, Average ${scoreBands.weakBelow}–${scoreBands.goodMin - 0.1}%, Weak < ${scoreBands.weakBelow}%. Attendance counts late arrivals as attended.`, left, y, { width });
+    doc.text(`Levels: ${LEVEL_LABELS.strong} >= ${scoreBands.strongMin}%, ${LEVEL_LABELS.satisfactory} ${scoreBands.satisfactoryMin}–${scoreBands.strongMin - 0.1}%, ${LEVEL_LABELS.needs_improvement} ${scoreBands.remedialBelow}–${scoreBands.satisfactoryMin - 0.1}%, ${LEVEL_LABELS.remedial} < ${scoreBands.remedialBelow}%. Attendance counts late arrivals as attended.`, left, y, { width });
 
     // Footer
     const generated = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(data.generatedAt);

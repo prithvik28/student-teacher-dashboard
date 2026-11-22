@@ -1,7 +1,7 @@
 // Builds the FAKE demo dataset. Used by the seed script and by the automated tests.
 // Every name and email here is invented. *.demo.local addresses cannot receive mail.
 import bcrypt from 'bcryptjs';
-import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion, AttendanceRecord } from '../src/models/index.js';
+import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion, AttendanceRecord, Notification, Announcement, StudyTask } from '../src/models/index.js';
 
 export async function createDemoData({ password, rounds = 12 }) {
   const passwordHash = await bcrypt.hash(password, rounds); // same demo password for all accounts
@@ -27,6 +27,7 @@ export async function createDemoData({ password, rounds = 12 }) {
     person('Rohan Demo', 'student5@demo.local', 'student', { rollNumber: 'B02' }),
     person('Sara Demo', 'student6@demo.local', 'student', { rollNumber: 'B03' }),
     person('Disabled Demo', 'disabled@demo.local', 'student', { rollNumber: 'B04', status: 'disabled' }),
+    person('Admin Demo', 'admin@demo.local', 'admin'),
   ]);
   const [mathsTeacher, physicsTeacher, s1, s2, s3, s4, s5, s6, disabled] = users;
 
@@ -139,4 +140,4 @@ async function createDemoAttendance({ classA, classB, maths, physics, mathsTeach
   ]);
 }
 
-export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion, AttendanceRecord];
+export const DEMO_COLLECTIONS = [User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, AuditLog, Assignment, Submission, AiQuestion, AttendanceRecord, Notification, Announcement, StudyTask];

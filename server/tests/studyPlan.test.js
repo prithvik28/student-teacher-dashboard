@@ -44,7 +44,7 @@ describe('GET /api/study-plan/me', () => {
     expect(res.body.data.aiAvailable).toBe(false);
     const m = res.body.data.subjects.find((s) => s.subjectName === 'Mathematics');
     expect(m.topics).toHaveLength(2);
-    expect(m.topics[0]).toMatchObject({ name: 'Derivatives', percentage: 35, band: 'weak' }); // 7 of 20
+    expect(m.topics[0]).toMatchObject({ name: 'Derivatives', percentage: 35, band: 'remedial' }); // 7 of 20
     expect(m.topics[0].suggestions).toEqual(STUDY_TEMPLATES.Derivatives);
     expect(m.topics[0].percentage).toBeLessThanOrEqual(m.topics[1].percentage);
     expect(m.topics[0].focus).toMatch(/basics/);
@@ -53,7 +53,7 @@ describe('GET /api/study-plan/me', () => {
   it("only the student's own data", async () => {
     const res = await s1.agent.get('/api/study-plan/me');
     const m = res.body.data.subjects.find((s) => s.subjectName === 'Mathematics');
-    expect(m.topics.every((t) => t.band === 'good')).toBe(true); // Aarav is strong everywhere
+    expect(m.topics.every((t) => ['strong', 'satisfactory'].includes(t.band))).toBe(true); // Aarav is strong everywhere
   });
 
   it('teachers cannot open the student plan', async () => {
@@ -100,10 +100,10 @@ describe('subject averages (chart data)', () => {
     expect(res.status).toBe(200);
     const bySubject = Object.fromEntries(res.body.data.subjects.map((s) => [s.subjectName, s]));
     expect(Object.keys(bySubject)).toEqual(['Mathematics', 'Physics']);
-    expect(bySubject.Mathematics).toMatchObject({ band: 'good', average: 87.5 }); // 70 of 80
+    expect(bySubject.Mathematics).toMatchObject({ band: 'strong', average: 87.5 }); // 70 of 80
     expect(bySubject.Mathematics.classAverage).toBeGreaterThan(50);
     expect(bySubject.Physics.average).toBe(85);
-    expect(res.body.data.bands).toEqual({ goodMin: 75, weakBelow: 40 });
+    expect(res.body.data.bands).toEqual({ strongMin: 80, satisfactoryMin: 60, remedialBelow: 40 });
   });
 
   it('a teacher viewing a student sees only the subject(s) they teach that student', async () => {

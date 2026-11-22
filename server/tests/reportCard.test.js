@@ -45,8 +45,9 @@ describe('grade scale and bands', () => {
     expect(gradeFor(39.9).grade).toBe('F');
     expect(gradeFor(null).grade).toBe('—');
   });
-  it('bands: good >= 75, average 40–74.9, weak < 40', () => {
-    expect([scoreBand(75), scoreBand(74.9), scoreBand(40), scoreBand(39.9), scoreBand(null)]).toEqual(['good', 'average', 'average', 'weak', null]);
+  it('four levels: strong >= 80, satisfactory 60–79.9, needs improvement 40–59.9, remedial < 40', () => {
+    expect([scoreBand(80), scoreBand(79.9), scoreBand(60), scoreBand(59.9), scoreBand(40), scoreBand(39.9), scoreBand(null)])
+      .toEqual(['strong', 'satisfactory', 'satisfactory', 'needs_improvement', 'needs_improvement', 'remedial', null]);
   });
 });
 

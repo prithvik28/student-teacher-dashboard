@@ -22,12 +22,15 @@ describe('student assignments', () => {
       ] } }],
     });
     renderAt('/student/assignments');
-    const todo = await screen.findByRole('region', { name: 'To do' });
-    expect(todo).toHaveTextContent('Derivatives practice set');
-    expect(todo).toHaveTextContent('Not submitted yet');
-    const past = screen.getByRole('region', { name: 'Submitted and past' });
-    expect(past).toHaveTextContent('Submitted late');
-    expect(past).toHaveTextContent('Missed');
+    // Pending tab first
+    const table = await screen.findByRole('table');
+    expect(table).toHaveTextContent('Derivatives practice set');
+    expect(table).toHaveTextContent('Not submitted yet');
+    expect(table).not.toHaveTextContent('Limits worksheet');
+    await userEvent.click(screen.getByRole('button', { name: 'Submitted (1)' }));
+    expect(screen.getByRole('table')).toHaveTextContent('Submitted late');
+    await userEvent.click(screen.getByRole('button', { name: 'Missed (1)' }));
+    expect(screen.getByRole('table')).toHaveTextContent('Old task');
   });
 
   it('submits with a note and link', async () => {

@@ -1,6 +1,6 @@
 // At-risk reasons as badges (words + colour), heaviest reason first.
-const TONE = { low_score: 'needs_support', low_attendance: 'needs_support', falling_trend: 'needs_improvement', missed_assignments: 'needs_improvement' };
-const LEVEL = { high: ['High priority', 'needs_support'], medium: ['Medium priority', 'needs_improvement'], low: ['Low priority', 'not_enough_data'] };
+const TONE = { low_score: 'remedial', low_attendance: 'remedial', falling_trend: 'needs_improvement', missed_assignments: 'needs_improvement' };
+const LEVEL = { high: ['High priority', 'remedial'], medium: ['Medium priority', 'needs_improvement'], low: ['Low priority', 'not_enough_data'] };
 
 export function RiskLevel({ level }) {
   const [label, tone] = LEVEL[level] || [level, 'not_enough_data'];

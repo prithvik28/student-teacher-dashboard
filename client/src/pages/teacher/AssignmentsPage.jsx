@@ -21,7 +21,7 @@ export default function TeacherAssignmentsPage() {
     <>
       <PageHeader title="Assignments" description="Create, publish and close assignments, and see who has submitted." />
       <Card>
-        <ClassSubjectPicker value={pair} onChange={(p) => { setPair(p); setView({ name: 'list' }); }} />
+        <ClassSubjectPicker value={pair} onChange={(p) => { setPair(p); setView({ name: 'list' }); }} autoSelectFirst />
       </Card>
 
       {pair && view.name === 'list' && (

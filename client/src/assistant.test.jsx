@@ -39,7 +39,7 @@ describe('AI doubt assistant page', () => {
     await userEvent.type(screen.getByLabelText('Your question'), 'Why is d/dx of x^2 equal to 2x?');
     await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
     expect(await screen.findByText(/Step 1: power rule/)).toBeInTheDocument();
-    expect(sent).toEqual({ question: 'Why is d/dx of x^2 equal to 2x?', subjectId: 'm1' });
+    expect(sent).toEqual({ question: 'Why is d/dx of x^2 equal to 2x?', subjectId: 'm1', tutorMode: 'general' });
     expect(container.querySelector('img')).toBeNull(); // AI text is never turned into HTML
   });
 

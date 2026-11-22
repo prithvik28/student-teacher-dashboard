@@ -77,6 +77,7 @@ export const createAssignmentSchema = z
     instructions: z.string().trim().max(5000, 'Instructions are too long (5000 characters max).').default(''),
     dueAt: isoDateTime,
     publish: z.boolean().default(false),
+    maxMarks: z.number().int().min(1).max(1000).optional(),
   })
   .strict();
 
@@ -105,6 +106,7 @@ export const askSchema = z
   .object({
     question: z.string().trim().min(5, 'Please type a longer question (at least 5 characters).').max(1000, 'Questions can be up to 1000 characters.'),
     subjectId: objectId.optional(),
+    tutorMode: z.enum(['general', 'personal']).default('general'),
   })
   .strict();
 
@@ -127,3 +129,110 @@ export const atRiskQuerySchema = z.object({
   classId: objectId.optional(),
   subjectId: objectId.optional(),
 });
+
+// ---- Passwords and admin (M8b) ----
+const newPassword = z
+  .string()
+  .min(8, 'Use at least 8 characters.')
+  .max(200, 'Use at most 200 characters.')
+  .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), 'Use at least one letter and one number.');
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password.').max(200),
+    newPassword,
+  })
+  .strict();
+
+export const adminListStudentsQuerySchema = z.object({
+  classId: objectId.optional(),
+  status: z.enum(['active', 'disabled']).optional(),
+  q: z.string().trim().max(100).optional(),
+});
+
+export const adminCreateStudentSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Enter the full name.').max(100),
+    email: z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address.')),
+    rollNumber: z.string().trim().toUpperCase().min(1, 'Enter a roll number.').max(30).regex(/^[A-Z0-9-]+$/, 'Use only letters, numbers and dashes.'),
+    classId: objectId,
+  })
+  .strict();
+
+export const adminStatusSchema = z.object({ status: z.enum(['active', 'disabled'], { error: 'Choose active or disabled.' }) }).strict();
+
+// ---- M9: notifications, announcements, remedial learning, study planner, profile, evaluation ----
+export const notificationListQuerySchema = z.object({
+  unread: z.enum(['true', 'false']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const createAnnouncementSchema = z
+  .object({
+    classId: objectId,
+    subjectId: objectId,
+    title: z.string().trim().min(3, 'Enter a title (3+ characters).').max(120),
+    body: z.string().trim().max(3000, 'Message is too long (3000 characters max).').default(''),
+  })
+  .strict();
+
+export const classSubjectQuerySchema = z.object({ classId: objectId, subjectId: objectId });
+
+export const assignRemedialSchema = z
+  .object({
+    classId: objectId,
+    subjectId: objectId,
+    topicId: objectId,
+    studentIds: z.array(objectId).min(1, 'Choose at least one student.').max(200),
+    title: z.string().trim().min(3, 'Enter a title.').max(120),
+    instructions: z.string().trim().max(5000).default(''),
+    dueAt: z.iso.datetime({ offset: true, error: 'Choose a valid due date.' }),
+    maxMarks: z.number().int().min(1).max(1000).optional(),
+  })
+  .strict();
+
+const planDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a valid date (YYYY-MM-DD).');
+export const studyTaskQuerySchema = z.object({ from: planDay.optional(), to: planDay.optional() });
+export const createStudyTaskSchema = z
+  .object({
+    title: z.string().trim().min(2, 'Enter what you will study.').max(140),
+    subjectName: z.string().trim().max(80).default(''),
+    day: planDay,
+    minutes: z.number().int().min(5, 'At least 5 minutes.').max(600).default(30),
+    kind: z.enum(['study', 'revision', 'practice', 'exam_prep']).default('study'),
+  })
+  .strict();
+export const updateStudyTaskSchema = z
+  .object({
+    title: z.string().trim().min(2).max(140).optional(),
+    day: planDay.optional(),
+    minutes: z.number().int().min(5).max(600).optional(),
+    done: z.boolean().optional(),
+  })
+  .strict();
+
+export const updateProfileSchema = z
+  .object({
+    phone: z.string().trim().max(20).regex(/^[+\d\s-]*$/, 'Use digits, spaces, + or - only.').optional(),
+    bio: z.string().trim().max(300, 'Keep it under 300 characters.').optional(),
+    preferences: z
+      .object({
+        notifyAssignments: z.boolean().optional(),
+        notifyDeadlines: z.boolean().optional(),
+        notifyMarks: z.boolean().optional(),
+        notifyAnnouncements: z.boolean().optional(),
+        dailyStudyMinutes: z.number().int().min(10).max(600).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export const evaluateSubmissionSchema = z
+  .object({
+    marks: z.number().finite().min(0, 'Marks cannot be negative.').max(1000).nullable().optional(),
+    feedback: z.string().trim().max(2000, 'Feedback is too long (2000 characters max).').default(''),
+  })
+  .strict();
+export const submissionParamsSchema = z.object({ id: objectId, studentId: objectId });

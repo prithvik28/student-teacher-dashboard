@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Assessment, AssessmentResult, Enrollment, Subject, TeachingAssignment } from '../models/index.js';
 import { teacherTeachesClassSubject } from '../services/accessService.js';
 import { audit } from '../services/auditService.js';
+import { notifyUsers } from '../services/notificationService.js';
 import { round1 } from '../services/analyticsService.js';
 import { httpError } from '../utils/httpError.js';
 
@@ -162,6 +163,7 @@ export async function saveResults(req, res) {
 
   let saved = 0;
   let unchanged = 0;
+  const changedStudents = [];
   for (const row of rows) {
     const topicScores = row.absent
       ? []
@@ -188,6 +190,17 @@ export async function saveResults(req, res) {
     await doc.save();
     await audit(req.user.id, existing ? 'result.update' : 'result.create', 'AssessmentResult', doc._id, before, summary(next));
     saved += 1;
+    changedStudents.push(row.studentId);
+  }
+
+  // Students whose marks were added or changed get a "marks updated" notification (one per assessment).
+  if (changedStudents.length) {
+    await notifyUsers(changedStudents, {
+      type: 'marks',
+      title: `Marks updated: ${assessment.title}`,
+      body: 'New marks are available. Open My marks to see your topic-wise results.',
+      link: '/student/marks',
+    });
   }
 
   res.json({ success: true, data: { saved, unchanged } });

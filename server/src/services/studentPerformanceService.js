@@ -95,7 +95,7 @@ export async function reportCardData(studentId, { subjectIds, scopeNote } = {}) 
   const overallAverage = withMarks.length ? round1(withMarks.reduce((s, r) => s + r.average, 0) / withMarks.length) : null;
   // Weak topics: below the "good" line, weakest first (max 6).
   const weakTopics = subjects
-    .flatMap((s) => s.topics.filter((t) => t.percentage < scoreBands.goodMin).map((t) => ({ subjectName: s.subjectName, name: t.name, percentage: t.percentage, band: t.band })))
+    .flatMap((s) => s.topics.filter((t) => t.percentage < scoreBands.satisfactoryMin).map((t) => ({ subjectName: s.subjectName, name: t.name, percentage: t.percentage, band: t.band })))
     .sort((a, b) => a.percentage - b.percentage)
     .slice(0, 6);
 

@@ -9,11 +9,11 @@ export default function TrendChart({ points, label }) {
     <div className="chart" role="img" aria-label={label}>
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={data} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" />
+          <CartesianGrid strokeDasharray="3 3" stroke="#ece8f7" />
           <XAxis dataKey="name" />
           <YAxis domain={[0, 100]} unit="%" />
           <Tooltip formatter={(v) => `${v}%`} />
-          <Line type="monotone" dataKey="percentage" stroke="#2457c5" strokeWidth={2} dot={{ r: 4 }} />
+          <Line type="monotone" dataKey="percentage" stroke="#7c66e8" strokeWidth={3} dot={{ r: 5, fill: "#fff", stroke: "#7c66e8", strokeWidth: 2 }} />
         </LineChart>
       </ResponsiveContainer>
     </div>

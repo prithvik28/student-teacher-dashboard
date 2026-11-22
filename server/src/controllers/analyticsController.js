@@ -72,7 +72,7 @@ export async function teacherOverview(req, res) {
     const data = await computeClassSubject(a.class._id, a.subject._id);
     const where = { classId: a.class._id, className: a.class.name, subjectId: a.subject._id, subjectName: a.subject.name };
     for (const t of data.topics) {
-      if (t.category === 'needs_support' || t.category === 'needs_improvement') topicsNeedingAttention.push({ ...where, topic: t.name, percentage: t.percentage, category: t.category });
+      if (t.category === 'remedial' || t.category === 'needs_improvement') topicsNeedingAttention.push({ ...where, topic: t.name, percentage: t.percentage, category: t.category });
     }
     for (const s of data.students) {
       if (s.mayBenefitFromSupport) studentsMayBenefit.push({ ...where, studentId: s.id, name: s.name, overall: s.overall, supportTopics: s.supportTopics });

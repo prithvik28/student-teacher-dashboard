@@ -1,4 +1,4 @@
-import { analyticsConfig } from '../config/analytics.js';
+import { analyticsConfig, scoreBand } from '../config/analytics.js';
 
 // PURE functions (no database): easy to test and to explain.
 // Topic percentage = (sum of marks obtained in that topic) / (sum of max marks for that topic) × 100.
@@ -8,9 +8,7 @@ export const round1 = (n) => Math.round(n * 10) / 10;
 
 export function categorize(percentage, assessmentCount, cfg = analyticsConfig) {
   if (assessmentCount < cfg.minAssessments) return 'not_enough_data';
-  if (percentage >= cfg.strongMin) return 'strong';
-  if (percentage >= cfg.improvementMin) return 'needs_improvement';
-  return 'needs_support';
+  return scoreBand(percentage, cfg); // one of the four levels
 }
 
 // assessments: [{ _id, title, date, topics: [{ topic, name, maxMarks }], totalMax }]

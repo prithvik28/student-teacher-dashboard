@@ -32,3 +32,13 @@ export const aiLimiter = rateLimit({
   keyGenerator: (req) => `ai:${req.user.id}`, // per signed-in student, not per IP
   message: tooMany('You have reached the limit of AI questions for this hour. Please try again later.'),
 });
+
+// Password changes: limited per signed-in user, so nobody can guess the current password endlessly.
+export const passwordChangeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: () => Number(process.env.LOGIN_RATE_LIMIT) || 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `pw:${req.user.id}`,
+  message: tooMany('Too many password change attempts. Please wait 15 minutes and try again.'),
+});

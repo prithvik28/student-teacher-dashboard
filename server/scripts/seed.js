@@ -37,6 +37,7 @@ async function main() {
   console.log('  Teacher logins:');
   for (const t of TEACHERS) console.log(`    ${t.key.padEnd(4)} ${t.name.padEnd(16)} ${SUBJECTS.find((s) => s.key === t.subject).name.padEnd(13)} ${t.email}`);
   console.log('  Student logins: stu.a01@demo.local ... stu.f43@demo.local (section letter + roll number)');
+  console.log('  Admin login: admin@demo.local');
   console.log('  Password for all: the SEED_DEMO_PASSWORD value in server/.env');
   console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)} s.`);
 }

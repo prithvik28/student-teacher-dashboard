@@ -27,5 +27,6 @@ export function errorHandler(err, req, res, next) {
   const safe = status < 500 || err.expose;
   const body = { success: false, error: { message: safe ? message : 'Something went wrong on the server' } };
   if (status < 500 && err.details) body.error.fields = err.details;
+  if (status < 500 && err.code && typeof err.code === 'string') body.error.code = err.code; // e.g. PASSWORD_CHANGE_REQUIRED
   res.status(status).json(body);
 }

@@ -180,8 +180,8 @@ describe('summaries', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.sessions).toBe(3);
     const byRoll = Object.fromEntries(res.body.data.students.map((s) => [s.rollNumber, s]));
-    expect(byRoll.A01).toMatchObject({ percentage: 100, band: 'good' });
-    expect(byRoll.A02).toMatchObject({ sessions: 3, absent: 1, percentage: 66.7, band: 'average' });
+    expect(byRoll.A01).toMatchObject({ percentage: 100, band: 'strong' });
+    expect(byRoll.A02).toMatchObject({ sessions: 3, absent: 1, percentage: 66.7, band: 'satisfactory' });
   });
 
   it('a student sees only their own attendance, per subject and overall', async () => {

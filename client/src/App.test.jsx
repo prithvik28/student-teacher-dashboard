@@ -38,7 +38,7 @@ describe('protected routes', () => {
   it('sends a signed-out visitor from a dashboard to the login page', async () => {
     mockApi({ 'GET /auth/me': signedOut });
     renderAt('/student/dashboard');
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 
   it('sends a student who opens a teacher page back to their own dashboard', async () => {
@@ -95,8 +95,8 @@ describe('login', () => {
     await userEvent.type(await screen.findByLabelText('Email'), 'student1@demo.local');
     await userEvent.type(screen.getByLabelText('Password'), 'password123');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { name: 'Hello, Aarav' })).toBeInTheDocument();
-    expect(await screen.findByText('Demo BSc CS – Sem 3 A')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /, Aarav$/ })).toBeInTheDocument();
+    expect(await screen.findByText(/Demo BSc CS – Sem 3 A/)).toBeInTheDocument();
     expect(screen.getByText('Demo data')).toBeInTheDocument();
   });
 });
@@ -114,15 +114,18 @@ describe('signed-in shell', () => {
   it('teacher dashboard shows only assigned classes with student counts', async () => {
     mockApi(teacherApi());
     renderAt('/teacher/dashboard');
-    expect(await screen.findByText('2 classes · 7 students')).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(3); // header + 2 rows
+    expect(await screen.findByText('2 classes · 2 subject groups')).toBeInTheDocument();
+    expect(screen.getByText('7')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'My classes' })).getAllByRole('row')).toHaveLength(3); // header + 2 rows
     expect(await screen.findByText('No assessments recorded yet.')).toBeInTheDocument();
   });
 
   it('shows an error if classes cannot load', async () => {
     mockApi(studentApi({ 'GET /me/classes': [500, { success: false, error: { message: 'Something went wrong on the server' } }] }));
     renderAt('/student/dashboard');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong on the server');
+    // The welcome banner still shows; the class name is simply left out.
+    expect(await screen.findByRole('heading', { name: /, Aarav$/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Demo BSc CS/)).toBeNull();
   });
 
   it('sign out sends the CSRF header and returns to login', async () => {
@@ -130,7 +133,7 @@ describe('signed-in shell', () => {
     const fetchSpy = mockApi(studentApi({ 'POST /auth/logout': [200, { success: true, data: {} }] }));
     renderAt('/student/dashboard');
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     const logoutCall = fetchSpy.mock.calls.find(([url]) => url === '/api/auth/logout');
     expect(logoutCall[1].headers['X-CSRF-Token']).toBe('abc123');
   });

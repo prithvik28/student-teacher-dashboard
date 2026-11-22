@@ -18,6 +18,11 @@ import assignmentRoutes from './routes/assignmentRoutes.js';
 import assistantRoutes from './routes/assistantRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
 import studyPlanRoutes from './routes/studyPlanRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import announcementRoutes from './routes/announcementRoutes.js';
+import remedialRoutes from './routes/remedialRoutes.js';
+import studyTaskRoutes from './routes/studyTaskRoutes.js';
 import { requireCsrf } from './middleware/csrf.js';
 import { apiLimiter } from './middleware/rateLimits.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -48,6 +53,11 @@ export function createApp({ clientDist } = {}) {
   app.use('/api/assistant', assistantRoutes);
   app.use('/api/attendance', attendanceRoutes);
   app.use('/api/study-plan', studyPlanRoutes);
+  app.use('/api/admin', adminRoutes);
+  app.use('/api/notifications', notificationRoutes);
+  app.use('/api/announcements', announcementRoutes);
+  app.use('/api/remedial', remedialRoutes);
+  app.use('/api/study-tasks', studyTaskRoutes);
 
   app.use('/api', notFound);
 

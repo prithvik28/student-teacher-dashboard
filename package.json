@@ -1,7 +1,7 @@
 {
   "name": "student-teacher-dashboard",
   "private": true,
-  "description": "Student–Teacher Dashboard (MERN)",
+  "description": "BMS PUBLIC SCHOOL learning portal (MERN)",
   "workspaces": [
     "server",
     "client"
@@ -15,7 +15,8 @@
     "build": "npm run build -w client",
     "start": "npm start -w server",
     "seed": "npm run seed -w server",
-    "seed:reset": "npm run seed:reset -w server"
+    "seed:reset": "npm run seed:reset -w server",
+    "create-admin": "npm run create-admin -w server --"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"

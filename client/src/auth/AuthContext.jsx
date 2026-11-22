@@ -36,7 +36,14 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ user, checking, login, logout }), [user, checking, login, logout]);
+  // Choose a new password (forced after first sign-in / an admin reset, or any time from the top bar).
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    const data = await apiRequest('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
+    setUser(data.user);
+    return data.user;
+  }, []);
+
+  const value = useMemo(() => ({ user, checking, login, logout, changePassword }), [user, checking, login, logout, changePassword]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
@@ -47,5 +54,7 @@ export function useAuth() {
 }
 
 export function homePathFor(user) {
+  if (user?.mustChangePassword) return '/change-password';
+  if (user?.role === 'admin') return '/admin/students';
   return user?.role === 'teacher' ? '/teacher/dashboard' : '/student/dashboard';
 }

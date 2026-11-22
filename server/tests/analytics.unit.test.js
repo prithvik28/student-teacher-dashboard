@@ -1,14 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { categorize, topicBreakdown, overall, trend } from '../src/services/analyticsService.js';
 
-const cfg = { strongMin: 75, improvementMin: 50, minAssessments: 2 };
+const cfg = { strongMin: 80, satisfactoryMin: 60, remedialBelow: 40, minAssessments: 2 };
 
 describe('categorize', () => {
   it('uses the thresholds, with boundaries going to the higher category', () => {
-    expect(categorize(75, 2, cfg)).toBe('strong');
-    expect(categorize(74.9, 2, cfg)).toBe('needs_improvement');
-    expect(categorize(50, 2, cfg)).toBe('needs_improvement');
-    expect(categorize(49.9, 2, cfg)).toBe('needs_support');
+    expect(categorize(80, 2, cfg)).toBe('strong');
+    expect(categorize(79.9, 2, cfg)).toBe('satisfactory');
+    expect(categorize(60, 2, cfg)).toBe('satisfactory');
+    expect(categorize(59.9, 2, cfg)).toBe('needs_improvement');
+    expect(categorize(40, 2, cfg)).toBe('needs_improvement');
+    expect(categorize(39.9, 2, cfg)).toBe('remedial');
   });
   it('never labels from a single assessment', () => {
     expect(categorize(10, 1, cfg)).toBe('not_enough_data');
@@ -26,7 +28,7 @@ describe('topicBreakdown', () => {
     ];
     const t = topicBreakdown([A, B], results, cfg);
     const x = t.find((r) => r.name === 'X');
-    expect(x).toMatchObject({ obtained: 20, max: 30, percentage: 66.7, assessmentCount: 2, category: 'needs_improvement' });
+    expect(x).toMatchObject({ obtained: 20, max: 30, percentage: 66.7, assessmentCount: 2, category: 'satisfactory' });
     expect(t.find((r) => r.name === 'Y').category).toBe('not_enough_data');
   });
 

@@ -1,8 +1,8 @@
-# Student–Teacher Dashboard
+# BMS PUBLIC SCHOOL – learning & progress portal
 
 A full-stack MERN web application for schools and colleges. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
 
-> **Status: Milestone 8a.** Sign-in, permissions, topic-wise marks, analytics with charts, assignments, the AI doubt assistant, attendance, at-risk alerts, weak-topic study plans, PDF report cards, subject-average charts and colour-coded scores work. Deployment guide: `docs/deployment.md`.
+> **Status: Milestone 9 (redesign + remedial learning, notifications, study planner, AI tutor modes, profile).** Earlier: Milestone 8a. Sign-in, permissions, topic-wise marks, analytics with charts, assignments, the AI doubt assistant, attendance, at-risk alerts, weak-topic study plans, PDF report cards, subject-average charts and colour-coded scores work. Deployment guide: `docs/deployment.md`.
 > Uses **synthetic (fake) demo data only**. No real student records.
 
 ## Features
@@ -173,7 +173,7 @@ A student appears if **any** rule matches in the teacher's subject (settings in 
 
 | Rule | Default | Setting |
 |---|---|---|
-| Low marks: overall % below the weak / fail line (after 2+ assessments) | < 40% | `AT_RISK_LOW_SCORE` (defaults to `SCORE_WEAK_BELOW`) |
+| Low marks: overall % below the weak / fail line (after 2+ assessments) | < 40% | `AT_RISK_LOW_SCORE` (defaults to `LEVEL_REMEDIAL_BELOW`) |
 | Falling trend: latest assessment % at least this far below the average of the earlier ones | 15 points | `AT_RISK_FALLING_DROP` |
 | Low attendance (after 3+ marked classes) | < 75% | `AT_RISK_ATTENDANCE`, `AT_RISK_MIN_SESSIONS` |
 | Missed assignments | 2 or more | `AT_RISK_MISSED_ASSIGNMENTS` |
@@ -191,16 +191,17 @@ Severity points: low marks 3, low attendance 3, falling trend 2, missed assignme
 - Contents: app name, "Demo data – not an official document", student name, roll number, section, academic year, a subject table (average %, grade, attendance %, remarks), the overall average (mean of the subject averages) and overall grade, up to 6 topics below 75%, the grade scale and the generated date (IST).
 - Generated on the server with pdfkit (built-in Helvetica font, no files written to disk), sent with `Cache-Control: private, no-store`.
 
-## Score colours and grade scale
-Same thresholds on the server (`server/src/config/analytics.js` → `scoreBands`) and the client (`client/src/utils/scoreBand.js` → `scoreBand(pct)`); a client test imports the server file to check they match.
+## Performance levels (four levels, used everywhere)
+Same thresholds on the server (`server/src/config/analytics.js` → `scoreBands`) and the client (`client/src/utils/scoreBand.js`); a client test imports the server file to check they match.
 
-| Band | Range | Shown as |
+| Level | Range | Colour |
 |---|---|---|
-| Good (green) | ≥ 75% | 82% in green (screen readers: "82%, Good") |
-| Average (amber) | 40–74.9% | 55% in amber |
-| Weak (red) | < 40% | 32% in red |
+| Strong performance | ≥ 80% | mint green |
+| Satisfactory | 60–79.9% | sky blue |
+| Needs improvement | 40–59.9% | soft peach |
+| Remedial learning recommended | < 40% | soft rose |
 
-Used for marks tables, marks sheet totals (and a coloured edge on each mark cell), analytics tables and charts, the subject-average chart, attendance %, and the PDF (which prints the word, e.g. "65% (Average)"). Colours meet WCAG AA contrast, and a legend is shown next to coloured values. Change with `SCORE_GOOD_MIN` / `SCORE_WEAK_BELOW` on the server **and** `SCORE_BANDS` in the client helper.
+Used for marks, topic labels, analytics, charts, attendance %, the study plan, remedial learning and the PDF (which prints the word, e.g. "65% (Satisfactory)"). Screen readers hear the level word too, so meaning is never colour alone. Change with `LEVEL_STRONG_MIN`, `LEVEL_SATISFACTORY_MIN`, `LEVEL_REMEDIAL_BELOW` in `server/.env` **and** `SCORE_BANDS` in the client helper.
 
 **Report card grade scale** (provisional; `gradeScale` in `server/src/config/analytics.js`):
 
@@ -217,9 +218,9 @@ Used for marks tables, marks sheet totals (and a coloured edge on each mark cell
 ## How topic analytics work
 - Topic % = (sum of marks obtained in the topic) ÷ (sum of max marks for the topic) × 100, across all assessments.
 - Absent ≠ 0: absences are skipped and shown as "Absent".
-- Categories (provisional, set in `server/.env`): **Strong** ≥ 75%, **Needs improvement** 50–74.9%, **Needs additional support** < 50%.
+- Topic levels use the four performance levels above.
 - A topic is labelled only after **2+ assessments** (`MIN_ASSESSMENTS_FOR_CATEGORY`).
-- "May benefit from support" = a topic needing support, or overall < 50% across 2+ assessments. It is a prompt for the teacher, not a judgement.
+- "May benefit from support" = a topic below 40%, or overall < 40% across 2+ assessments. It is a prompt for the teacher, not a judgement.
 
 ## Database design
 ```
@@ -320,3 +321,32 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | "Incorrect email or password" for demo accounts | Use the `SEED_DEMO_PASSWORD` value that was in `.env` **when you ran the seed** |
 | "Too many sign-in attempts" | Wait 15 minutes, or restart `npm run dev` (limits reset on restart in development) |
 | Scripts blocked in PowerShell | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+
+## Admin page (M8b)
+
+An **admin** can open **Manage students** to:
+- **Add a student** (name, email, roll number, section). The app creates a **one-time password** and shows it once.
+- **Disable / enable** a student. Disabled students cannot sign in and are signed out at once; their marks and attendance are kept.
+- **Reset a password**. The old password stops working, the student is signed out everywhere, and a new one-time password is shown once.
+
+**Forced password change:** anyone signed in with a one-time password must choose their own password (8+ characters, a letter and a number) before any other page works. The server enforces this, not just the website. Everyone can also use **Change password** in the top bar.
+
+**Create the admin account** (works on Atlas too, using `MONGODB_URI` in `server/.env`):
+```powershell
+npm run create-admin
+```
+It prints a one-time password for `admin@demo.local`. Run it again any time to get a new one. A fresh `npm run seed:reset` also creates `admin@demo.local` with the demo password.
+
+
+## Milestone 9: redesign and new features
+- **New look:** pastel theme (lavender, mint, sky blue, soft peach on white), soft "3D" buttons that press down, icons in the menu, stat tiles, progress bars, a login page with an illustration and Student / Teacher tabs. Brand name: **BMS PUBLIC SCHOOL** (change it in `client/src/config/brand.js` and `server/src/config/brand.js`).
+- **Remedial learning:** `/teacher/remedial` groups students below 40% by topic, suggests a remedial assignment, and the teacher edits and approves it for chosen students only (no duplicates). Students see it privately on `/student/remedial`, with before/after topic %.
+- **Notifications:** bell in the top bar with unread count; `/student/notifications`, `/teacher/notifications`. Sent for new assignments, deadlines within 48 h, marks updates, teacher feedback, announcements, remedial work and new submissions (teachers). Users can switch types off in Profile & settings.
+- **Announcements:** teachers post to a class; students are notified.
+- **Assignments:** optional maximum marks; teachers give marks + written feedback; students see feedback, status tabs and a subject filter.
+- **Study planner:** daily tasks, weekly view, minutes goal, streak, and "Plan my next 7 days" from weak topics.
+- **AI tutor:** General mode and Personal mode (adds a name-free summary of the student's own topic levels). Without `OPENAI_API_KEY` it stays in clearly labelled demo mode.
+- **Profile & settings:** phone, short bio, notification switches, daily study goal, password.
+- **Achievements:** badges worked out from real data (streaks, on-time work, strong subjects, attendance).
+- New API: `/api/notifications`, `/api/announcements`, `/api/remedial`, `/api/study-tasks`, `/api/me/profile`, `PUT /api/assignments/:id/submissions/:studentId/evaluate`.
+- New collections: `notifications`, `announcements`, `studytasks`. Existing records are untouched; new fields (e.g. `Assignment.kind`, `Submission.feedback`, `User.preferences`) have safe defaults, so no migration is needed.

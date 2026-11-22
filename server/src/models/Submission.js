@@ -10,6 +10,11 @@ const submissionSchema = new mongoose.Schema(
     note: { type: String, trim: true, maxlength: 2000, default: '' },
     link: { type: String, trim: true, maxlength: 500, default: '' },
     submittedAt: { type: Date, required: true },
+    // Teacher evaluation (optional)
+    marks: { type: Number, min: 0, max: 1000 },
+    feedback: { type: String, trim: true, maxlength: 2000, default: '' },
+    evaluatedAt: Date,
+    evaluatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true },
 );

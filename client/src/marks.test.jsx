@@ -18,7 +18,7 @@ function renderAt(url) {
   );
 }
 
-const thresholds = { strongMin: 75, improvementMin: 50, minAssessments: 2 };
+const thresholds = { strongMin: 80, satisfactoryMin: 60, remedialBelow: 40, minAssessments: 2 };
 
 describe('student: My marks', () => {
   it('shows overall, topic categories in words, and absences', async () => {
@@ -28,7 +28,7 @@ describe('student: My marks', () => {
         subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201',
         overall: { percentage: 48, assessmentCount: 2 },
         topics: [
-          { topicId: 'd', name: 'Derivatives', obtained: 7, max: 20, percentage: 35, assessmentCount: 2, category: 'needs_support' },
+          { topicId: 'd', name: 'Derivatives', obtained: 7, max: 20, percentage: 35, assessmentCount: 2, category: 'remedial' },
           { topicId: 'l', name: 'Limits', obtained: 6, max: 10, percentage: 60, assessmentCount: 1, category: 'not_enough_data' },
         ],
         trend: [{ assessmentId: 'a1', title: 'Unit Test 1', percentage: 45 }, { assessmentId: 'a3', title: 'Midterm', percentage: null, absent: true }],
@@ -40,8 +40,9 @@ describe('student: My marks', () => {
     });
     renderAt('/student/marks');
     expect(await screen.findByRole('heading', { name: /Mathematics/ })).toBeInTheDocument();
-    expect(screen.getByText('48%')).toBeInTheDocument();
-    expect(screen.getByText('Needs additional support')).toBeInTheDocument();
+    expect(screen.getAllByText('48%').length).toBeGreaterThan(0);
+    expect(screen.getByText('Remedial recommended')).toBeInTheDocument();
+    expect(screen.getAllByText('Grade C').length).toBeGreaterThan(0);
     expect(screen.getByText('Not enough data yet')).toBeInTheDocument();
     expect(screen.getByText('Absent')).toBeInTheDocument();
     expect(screen.getByText('The trend chart appears after two or more assessments.')).toBeInTheDocument();
@@ -174,15 +175,15 @@ describe('teacher: Class analytics', () => {
     mockApi(teacherRoutes({
       'GET /analytics/classes/c1/subjects/s1': [200, { success: true, data: {
         thresholds,
-        topics: [{ topicId: 't1', name: 'Derivatives', percentage: 60, assessmentCount: 2, category: 'needs_improvement' }],
+        topics: [{ topicId: 't1', name: 'Derivatives', percentage: 55, assessmentCount: 2, category: 'needs_improvement' }],
         assessments: [{ id: 'a1', title: 'Unit Test 1', date: '2026-08-10T00:00:00Z', entered: 3, absent: 0, average: 68.3 }],
         students: [{ id: 'st3', name: 'Kabir Demo', rollNumber: 'A03', overall: 48, supportTopics: ['Derivatives'], mayBenefitFromSupport: true }],
       } }],
     }));
     renderAt('/teacher/analytics');
     await userEvent.selectOptions(await screen.findByLabelText('Class and subject'), 'c1:s1');
-    expect(await screen.findByText('Needs improvement')).toBeInTheDocument();
-    expect(screen.getByText('May benefit from support')).toBeInTheDocument();
+    expect(await screen.findByText('May benefit from support')).toBeInTheDocument();
+    expect(screen.getAllByText('Needs improvement').length).toBeGreaterThanOrEqual(2); // legend + topic badge
     expect(screen.getByText('68.3%')).toBeInTheDocument();
   });
 });

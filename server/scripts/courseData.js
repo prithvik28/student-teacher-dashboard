@@ -80,6 +80,9 @@ export async function createCourseData({ password, rounds = 12 }) {
   const sectionByKey = Object.fromEntries(SECTIONS.map((s, i) => [s.key, sectionDocs[i]]));
 
   // Teachers
+  // One admin account (same demo password) for the admin page.
+  await User.create({ name: 'Admin (demo)', email: 'admin@demo.local', role: 'admin', passwordHash, isDemo: true });
+
   const teacherDocs = await User.insertMany(TEACHERS.map((t) => ({ name: t.name, email: t.email, role: 'teacher', passwordHash, isDemo: true })));
   const teacherByKey = Object.fromEntries(TEACHERS.map((t, i) => [t.key, teacherDocs[i]]));
 

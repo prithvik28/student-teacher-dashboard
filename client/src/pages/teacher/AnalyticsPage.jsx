@@ -21,7 +21,7 @@ export default function AnalyticsPage() {
     <>
       <PageHeader title="Class analytics" description="Topic patterns for one class and subject, based on recorded marks." />
       <Card>
-        <ClassSubjectPicker value={pair} onChange={setPair} />
+        <ClassSubjectPicker value={pair} onChange={setPair} autoSelectFirst />
       </Card>
 
       {loading && <p role="status">Loading…</p>}
@@ -69,7 +69,7 @@ export default function AnalyticsPage() {
                     <td><Link to={`/teacher/students/${s.id}`}>{s.name}</Link></td>
                     <td><Score value={s.overall} /></td>
                     <td>{s.supportTopics.length ? s.supportTopics.join(', ') : '—'}</td>
-                    <td>{s.mayBenefitFromSupport ? <span className="category category--needs_support">May benefit from support</span> : ''}</td>
+                    <td>{s.mayBenefitFromSupport ? <span className="category category--remedial">May benefit from support</span> : ''}</td>
                   </tr>
                 ))}
               </tbody>

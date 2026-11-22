@@ -10,6 +10,8 @@ import AssignmentStatusBadge from '../../components/ui/AssignmentStatusBadge.jsx
 import { apiRequest } from '../../api/client.js';
 import { useApi } from '../../hooks/useApi.js';
 import { formatDateTime, relativeDue } from '../../utils/format.js';
+import Icon from '../../components/ui/Icon.jsx';
+import Score from '../../components/ui/Score.jsx';
 
 export default function AssignmentDetailPage() {
   const { id } = useParams();
@@ -53,15 +55,31 @@ export default function AssignmentDetailPage() {
   return (
     <>
       <p><Link to="/student/assignments">← Back to assignments</Link></p>
-      <PageHeader title={a.title} description={`${a.subjectName} · ${a.className}`} />
-      <Card title="Details">
+      <PageHeader eyebrow={a.kind === 'remedial' ? `Remedial practice · ${a.topicName}` : 'Assignment'} title={a.title} description={`${a.subjectName} · ${a.className}`} />
+      {a.kind === 'remedial' && <Alert tone="info">This is extra practice your teacher chose to help you strengthen {a.topicName}. Take your time and ask if anything is unclear.</Alert>}
+      <div className="grid grid--2" style={{ marginTop: '1rem' }}>
+      <Card title="Details" icon="clipboard">
         <p>Due <strong>{formatDateTime(a.dueAt)}</strong> <span className="muted">({relativeDue(a.dueAt)})</span></p>
-        <p>Status: <AssignmentStatusBadge status={status} /></p>
+        <p>Status: <AssignmentStatusBadge status={status} />{a.maxMarks ? <span className="muted small"> · out of {a.maxMarks} marks</span> : null}</p>
         {a.instructions ? <p className="preserve-lines">{a.instructions}</p> : <p className="muted">No instructions given.</p>}
       </Card>
 
-      <Card title="Your submission">
+      <Card title="Your submission" icon="send">
         {submission && <p className="muted">Last submitted {formatDateTime(submission.submittedAt)}.</p>}
+        {submission && (submission.note || submission.link) && (
+          <div className="ai-answer small">
+            {submission.note && <p className="preserve-lines" style={{ margin: 0 }}>{submission.note}</p>}
+            {submission.link && <p style={{ margin: submission.note ? '0.4rem 0 0' : 0 }}>Link: <a href={submission.link} target="_blank" rel="noopener noreferrer">{submission.link}</a></p>}
+          </div>
+        )}
+        {submission?.evaluatedAt && (
+          <div className="feedback-box" style={{ margin: '0.75rem 0' }}>
+            <h3><Icon name="check" /> Teacher feedback</h3>
+            {submission.marks !== null && <p style={{ margin: '0 0 0.3rem' }}><strong>Marks: {submission.marks}{a.maxMarks ? ` / ${a.maxMarks}` : ''}</strong>{a.maxMarks ? <> <Score value={Math.round((submission.marks / a.maxMarks) * 1000) / 10} /></> : null}</p>}
+            {submission.feedback ? <p className="preserve-lines" style={{ margin: 0 }}>{submission.feedback}</p> : <p className="muted small" style={{ margin: 0 }}>No written comments.</p>}
+            <p className="muted small" style={{ margin: '0.3rem 0 0' }}>Reviewed {formatDateTime(submission.evaluatedAt)}</p>
+          </div>
+        )}
         {!a.open ? (
           <p className="muted">This assignment is closed. Submissions are no longer accepted.</p>
         ) : (
@@ -78,6 +96,7 @@ export default function AssignmentDetailPage() {
           </form>
         )}
       </Card>
+      </div>
     </>
   );
 }

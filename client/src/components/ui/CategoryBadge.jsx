@@ -1,8 +1,9 @@
-// Shows a topic category as WORDS plus colour (never colour alone, for accessibility).
+// Shows a topic level as WORDS plus colour (never colour alone, for accessibility).
 const LABELS = {
-  strong: 'Strong',
+  strong: 'Strong performance',
+  satisfactory: 'Satisfactory',
   needs_improvement: 'Needs improvement',
-  needs_support: 'Needs additional support',
+  remedial: 'Remedial recommended',
   not_enough_data: 'Not enough data yet',
 };
 

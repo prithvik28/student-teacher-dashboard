@@ -1,18 +1,14 @@
-import { SCORE_BANDS, BAND_INFO } from '../utils/scoreBand.js';
+import { SCORE_BANDS, BAND_INFO, LEVELS, bandRanges } from '../utils/scoreBand.js';
 
-// Small key that explains the score colours. Shown wherever coloured marks appear.
+// Small key that explains the four performance levels. Shown wherever coloured marks appear.
 export default function ScoreLegend({ bands = SCORE_BANDS }) {
-  const items = [
-    ['good', `${bands.goodMin}% and above`],
-    ['average', `${bands.weakBelow}–${bands.goodMin - 1}%`],
-    ['weak', `below ${bands.weakBelow}%`],
-  ];
+  const ranges = bandRanges({ ...SCORE_BANDS, ...bands });
   return (
-    <ul className="legend" aria-label="Score colours">
-      {items.map(([band, range]) => (
+    <ul className="legend" aria-label="Performance levels">
+      {LEVELS.map((band) => (
         <li key={band}>
-          <span className={`score score--${band}`}>{BAND_INFO[band].label}</span>
-          <span className="muted small"> {range}</span>
+          <span className={`score score--${band}`}>{BAND_INFO[band].short}</span>
+          <span className="muted small"> {ranges[band]}</span>
         </li>
       ))}
     </ul>

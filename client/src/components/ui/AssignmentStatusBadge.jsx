@@ -4,7 +4,7 @@ const MAP = {
   submitted: ['Submitted', 'strong'],
   submitted_late: ['Submitted late', 'needs_improvement'],
   pending: ['Not submitted yet', 'not_enough_data'],
-  missed: ['Missed', 'needs_support'],
+  missed: ['Missed', 'remedial'],
   not_published: ['Not published', 'not_enough_data'],
   // assignment life cycle (teacher view)
   draft: ['Draft', 'not_enough_data'],

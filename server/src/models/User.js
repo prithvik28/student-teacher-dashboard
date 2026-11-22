@@ -19,6 +19,22 @@ const userSchema = new mongoose.Schema(
     status: { type: String, enum: ['active', 'disabled'], default: 'active' },
     rollNumber: { type: String, trim: true, maxlength: 30 },
     isDemo: { type: Boolean, default: false }, // true for synthetic seed accounts
+    // true = the user must choose a new password before they can use the app
+    // (set for new accounts and after an admin resets a password)
+    mustChangePassword: { type: Boolean, default: false },
+    // When the password last changed. Sessions (JWTs) issued BEFORE this time stop working,
+    // so a reset password logs the old sessions out everywhere.
+    passwordChangedAt: { type: Date },
+    // Profile / settings the user can change themselves
+    phone: { type: String, trim: true, maxlength: 20, default: '' },
+    bio: { type: String, trim: true, maxlength: 300, default: '' },
+    preferences: {
+      notifyAssignments: { type: Boolean, default: true },
+      notifyDeadlines: { type: Boolean, default: true },
+      notifyMarks: { type: Boolean, default: true },
+      notifyAnnouncements: { type: Boolean, default: true },
+      dailyStudyMinutes: { type: Number, min: 10, max: 600, default: 60 },
+    },
   },
   { timestamps: true }, // adds createdAt and updatedAt automatically
 );

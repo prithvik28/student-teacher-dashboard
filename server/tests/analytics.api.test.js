@@ -35,7 +35,7 @@ describe('student analytics (own data only)', () => {
     const { agent } = await signIn(app, 'student3@demo.local');
     const maths = (await agent.get('/api/analytics/me')).body.data.subjects.find((s) => s.subjectCode === 'MATH201');
     expect(maths.overall).toEqual({ percentage: 48, assessmentCount: 2 });
-    expect(byName(maths.topics, 'Derivatives')).toMatchObject({ percentage: 35, category: 'needs_support' });
+    expect(byName(maths.topics, 'Derivatives')).toMatchObject({ percentage: 35, category: 'remedial' });
     expect(maths.trend.find((p) => p.title === 'Midterm')).toMatchObject({ absent: true, percentage: null });
   });
 
@@ -57,8 +57,8 @@ describe('teacher class analytics', () => {
     const res = await agent.get(`/api/analytics/classes/${data.classA._id}/subjects/${data.maths._id}`);
     expect(res.status).toBe(200);
     const { topics, students, assessments } = res.body.data;
-    expect(byName(topics, 'Limits')).toMatchObject({ percentage: 74, category: 'needs_improvement' });
-    expect(byName(topics, 'Matrices')).toMatchObject({ percentage: 76, category: 'strong' });
+    expect(byName(topics, 'Limits')).toMatchObject({ percentage: 74, category: 'satisfactory' });
+    expect(byName(topics, 'Matrices')).toMatchObject({ percentage: 76, category: 'satisfactory' });
     expect(students.filter((s) => s.mayBenefitFromSupport).map((s) => s.name)).toEqual(['Kabir Demo']);
     expect(byName(students, 'Kabir Demo').supportTopics).toEqual(['Derivatives']);
     expect(assessments.find((a) => a.title === 'Midterm')).toMatchObject({ entered: 3, absent: 1, average: 76.7 });
@@ -80,7 +80,11 @@ describe('teacher class analytics', () => {
     const { agent } = await signIn(app, 'teacher.maths@demo.local');
     const res = await agent.get('/api/analytics/teacher-overview');
     expect(res.status).toBe(200);
-    expect(res.body.data.topicsNeedingAttention[0]).toMatchObject({ topic: 'Derivatives', className: 'Demo BSc CS – Sem 3 A' });
+    // Only topics below the "satisfactory" level (60%) need attention.
+    expect(res.body.data.topicsNeedingAttention.every((t) => t.percentage < 60)).toBe(true);
+    const ma = (await agent.get(`/api/analytics/classes/${data.classA._id}/subjects/${data.maths._id}`)).body.data.topics;
+    const expected = ma.filter((t) => ['remedial', 'needs_improvement'].includes(t.category)).map((t) => t.name).sort();
+    expect(res.body.data.topicsNeedingAttention.filter((t) => t.className === 'Demo BSc CS – Sem 3 A' && t.subjectName === 'Mathematics').map((t) => t.topic).sort()).toEqual(expected);
     expect(res.body.data.studentsMayBenefit.map((s) => s.name)).toEqual(['Kabir Demo']);
   });
 });

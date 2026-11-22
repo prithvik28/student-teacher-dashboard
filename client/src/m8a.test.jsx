@@ -16,13 +16,15 @@ const renderAt = (url) => render(<MemoryRouter initialEntries={[url]}><AuthProvi
 const ok = (data) => [200, { success: true, data }];
 
 describe('scoreBand helper', () => {
-  it('good >= 75, average 40–74.9, weak < 40, null for no data', () => {
-    expect(scoreBand(100)).toBe('good');
-    expect(scoreBand(75)).toBe('good');
-    expect(scoreBand(74.9)).toBe('average');
-    expect(scoreBand(40)).toBe('average');
-    expect(scoreBand(39.9)).toBe('weak');
-    expect(scoreBand(0)).toBe('weak');
+  it('four levels: strong >= 80, satisfactory 60–79.9, needs improvement 40–59.9, remedial < 40, null for no data', () => {
+    expect(scoreBand(100)).toBe('strong');
+    expect(scoreBand(80)).toBe('strong');
+    expect(scoreBand(79.9)).toBe('satisfactory');
+    expect(scoreBand(60)).toBe('satisfactory');
+    expect(scoreBand(59.9)).toBe('needs_improvement');
+    expect(scoreBand(40)).toBe('needs_improvement');
+    expect(scoreBand(39.9)).toBe('remedial');
+    expect(scoreBand(0)).toBe('remedial');
     expect(scoreBand(null)).toBeNull();
     expect(scoreBand(undefined)).toBeNull();
     expect(scoreBand('')).toBeNull();
@@ -30,14 +32,14 @@ describe('scoreBand helper', () => {
 
   it('uses the same thresholds as the server', () => {
     expect(SCORE_BANDS).toEqual(serverBands);
-    for (const v of [0, 39.9, 40, 60, 74.9, 75, 100, null]) expect(scoreBand(v)).toBe(serverScoreBand(v));
+    for (const v of [0, 39.9, 40, 59.9, 60, 79.9, 80, 100, null]) expect(scoreBand(v)).toBe(serverScoreBand(v));
   });
 
-  it('Score shows a symbol and a hidden word, never colour alone', () => {
+  it('Score shows a hidden level word, never colour alone', () => {
     const { container } = render(<Score value={32} />);
-    expect(container.querySelector('.score--weak')).not.toBeNull();
+    expect(container.querySelector('.score--remedial')).not.toBeNull();
     expect(screen.getByText('32%')).toBeInTheDocument();
-    expect(screen.getByText(', Weak')).toHaveClass('visually-hidden');
+    expect(screen.getByText(', Remedial learning recommended')).toHaveClass('visually-hidden');
   });
 });
 
@@ -45,11 +47,15 @@ describe('login page (redesign)', () => {
   it('shows the brand panel with the tagline and the footer text', async () => {
     mockApi({ 'GET /auth/me': signedOut });
     renderAt('/login');
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Student–Teacher Dashboard' })).toBeInTheDocument();
-    expect(screen.getByText(/Clear, timely feedback/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Learn, practise and grow every day' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /open book/ })).toBeInTheDocument();
     expect(screen.queryByText(/SDG/)).toBeNull();
-    expect(screen.getByText(/Student–Teacher Dashboard · Demo data/)).toBeInTheDocument();
+    expect(screen.queryByText(/Student–Teacher Dashboard/)).toBeNull();
+    expect(screen.getByText(/BMS PUBLIC SCHOOL · Demo data/)).toBeInTheDocument();
+    // Role tabs only change the wording
+    await userEvent.click(screen.getByRole('button', { name: 'Teacher' }));
+    expect(screen.getByRole('button', { name: 'Teacher' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText(/Development build/)).toBeNull();
   });
 
@@ -139,15 +145,15 @@ describe('teacher: attendance page', () => {
     expect(sent.body).toEqual({ date: todayInput(), entries: [{ studentId: 's1', status: 'present' }, { studentId: 's2', status: 'absent' }] });
 
     const summary = screen.getByRole('region', { name: 'Section summary' });
-    expect(within(summary).getByText('25%').closest('.score')).toHaveClass('score--weak');
-    expect(within(summary).getByText('100%').closest('.score')).toHaveClass('score--good');
+    expect(within(summary).getByText('25%').closest('.score')).toHaveClass('score--remedial');
+    expect(within(summary).getByText('100%').closest('.score')).toHaveClass('score--strong');
     expect(fetchSpy).toHaveBeenCalled();
   });
 });
 
 describe('student: study plan page', () => {
   const plan = (aiAvailable) => ok({ aiAvailable, bands: { goodMin: 75, weakBelow: 40 }, subjects: [{
-    subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', average: 48, band: 'average',
+    subjectId: 'm', subjectName: 'Mathematics', subjectCode: 'MATH201', average: 48, band: 'needs_improvement',
     topics: [
       { topicId: 'd', name: 'Derivatives', percentage: 35, band: 'weak', focus: 'Start from the basics.', suggestions: ['Do 10 derivatives.', 'Find 5 tangent slopes.', 'Solve 3 rate problems.'] },
       { topicId: 'i', name: 'Integrals', percentage: 50, band: 'average', focus: 'Close the gaps.', suggestions: ['A', 'B', 'C'] },
@@ -158,7 +164,7 @@ describe('student: study plan page', () => {
     mockApi({ 'GET /auth/me': me(studentUser), 'GET /study-plan/me': plan(false) });
     renderAt('/student/study-plan');
     const topic = await screen.findByRole('heading', { name: /Derivatives/ });
-    expect(within(topic).getByText('35%').closest('.score')).toHaveClass('score--weak');
+    expect(within(topic).getByText('35%').closest('.score')).toHaveClass('score--remedial');
     expect(screen.getByText('Do 10 derivatives.')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').filter((li) => li.closest('.plan-topic__list'))).toHaveLength(6);
     expect(screen.queryByRole('button', { name: 'Personalise with AI' })).toBeNull();
@@ -188,8 +194,8 @@ describe('student: attendance page', () => {
     renderAt('/student/attendance');
     expect(await screen.findByText('70%')).toBeInTheDocument();
     expect(screen.getByText(/below 75%/)).toBeInTheDocument();
-    expect(screen.getByText('40%').closest('.score')).toHaveClass('score--average');
-    expect(screen.getByRole('list', { name: 'Score colours' })).toBeInTheDocument();
+    expect(screen.getByText('40%').closest('.score')).toHaveClass('score--needs_improvement');
+    expect(screen.getByRole('list', { name: 'Performance levels' })).toBeInTheDocument();
   });
 });
 

@@ -13,6 +13,7 @@ export default function AssignmentForm({ initial, allowPublish, submitLabel, onS
     instructions: initial?.instructions || '',
     due: initial?.dueAt ? toLocalInput(initial.dueAt) : '',
     publish: false,
+    maxMarks: '',
   });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -25,6 +26,7 @@ export default function AssignmentForm({ initial, allowPublish, submitLabel, onS
     if (!form.title.trim()) found.title = 'Enter a title.';
     if (!form.due) found.due = 'Choose a due date and time.';
     else if (form.publish && new Date(form.due) <= new Date()) found.due = 'To publish now, the due date must be in the future.';
+    if (form.maxMarks !== '' && !(Number(form.maxMarks) >= 1 && Number(form.maxMarks) <= 1000 && Number.isInteger(Number(form.maxMarks)))) found.maxMarks = 'Use a whole number from 1 to 1000, or leave it empty.';
     if (form.instructions.length > 5000) found.instructions = 'Instructions are too long (5000 characters max).';
     setErrors(found);
     setServerError('');
@@ -33,7 +35,7 @@ export default function AssignmentForm({ initial, allowPublish, submitLabel, onS
     setSaving(true);
     try {
       // new Date("2026-11-05T18:00") is read as LOCAL time (IST on your PC), then sent to the server in UTC.
-      await onSubmit({ title: form.title.trim(), instructions: form.instructions.trim(), dueAt: new Date(form.due).toISOString(), publish: form.publish });
+      await onSubmit({ title: form.title.trim(), instructions: form.instructions.trim(), dueAt: new Date(form.due).toISOString(), publish: form.publish, ...(allowPublish && form.maxMarks !== '' ? { maxMarks: Number(form.maxMarks) } : {}) });
     } catch (err) {
       setServerError(err.message);
       if (err.fields?.dueAt) setErrors({ due: err.fields.dueAt });
@@ -46,6 +48,9 @@ export default function AssignmentForm({ initial, allowPublish, submitLabel, onS
       <TextField label="Title" name="title" value={form.title} onChange={set} error={errors.title} maxLength={120} />
       <TextArea label="Instructions" name="instructions" value={form.instructions} onChange={set} error={errors.instructions} maxLength={5000} />
       <TextField label="Due date and time" name="due" type="datetime-local" value={form.due} onChange={set} error={errors.due} />
+      {allowPublish && (
+        <TextField label="Maximum marks (optional)" name="maxMarks" type="number" value={form.maxMarks} onChange={set} error={errors.maxMarks} />
+      )}
       {allowPublish && (
         <label className="checkbox">
           <input type="checkbox" name="publish" checked={form.publish} onChange={set} /> Publish now (students can see it straight away)

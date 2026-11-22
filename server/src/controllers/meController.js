@@ -1,4 +1,4 @@
-import { Enrollment, TeachingAssignment } from '../models/index.js';
+import { Enrollment, TeachingAssignment, User } from '../models/index.js';
 
 // GET /api/me/classes: the classes the signed-in user belongs to.
 export async function myClasses(req, res) {
@@ -32,4 +32,32 @@ export async function myClasses(req, res) {
   }));
 
   res.json({ success: true, data: { teaching, totalClasses: classIds.length } });
+}
+
+const profileShape = (u) => ({
+  name: u.name, email: u.email, role: u.role, rollNumber: u.rollNumber || '', phone: u.phone || '', bio: u.bio || '',
+  preferences: {
+    notifyAssignments: u.preferences?.notifyAssignments ?? true,
+    notifyDeadlines: u.preferences?.notifyDeadlines ?? true,
+    notifyMarks: u.preferences?.notifyMarks ?? true,
+    notifyAnnouncements: u.preferences?.notifyAnnouncements ?? true,
+    dailyStudyMinutes: u.preferences?.dailyStudyMinutes ?? 60,
+  },
+  createdAt: u.createdAt, passwordChangedAt: u.passwordChangedAt || null,
+});
+
+// GET /api/me/profile: MY profile and settings.
+export async function getProfile(req, res) {
+  res.json({ success: true, data: { profile: profileShape(req.user.doc) } });
+}
+
+// PATCH /api/me/profile: change phone, short bio and preferences. Name, email and role are set by the school (admin).
+export async function updateProfile(req, res) {
+  const { phone, bio, preferences } = req.valid.body;
+  const set = {};
+  if (phone !== undefined) set.phone = phone;
+  if (bio !== undefined) set.bio = bio;
+  for (const [k, v] of Object.entries(preferences || {})) set[`preferences.${k}`] = v;
+  const u = await User.findByIdAndUpdate(req.user.id, { $set: set }, { new: true, runValidators: true });
+  res.json({ success: true, data: { profile: profileShape(u) } });
 }

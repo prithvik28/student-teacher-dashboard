@@ -144,9 +144,10 @@ export const GENERIC = (topic) => [
 
 // A one-line focus that depends on how the topic is going (band from config/analytics.js).
 export const FOCUS = {
-  weak: 'Start from the basics: 20–30 minutes a day on this topic this week.',
-  average: 'Close the gaps: 3 short practice sessions this week.',
-  good: 'Keep it fresh: one revision session this week.',
+  remedial: 'Remedial learning recommended: start from the basics, 20–30 minutes a day on this topic this week.',
+  needs_improvement: 'Close the gaps: 3 short practice sessions this week.',
+  satisfactory: 'Push it higher: 2 practice sessions with harder questions this week.',
+  strong: 'Keep it fresh: one revision session this week.',
 };
 
 export function suggestionsFor(topicName) {

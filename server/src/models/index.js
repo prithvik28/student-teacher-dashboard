@@ -10,3 +10,6 @@ export { Assignment } from './Assignment.js';
 export { Submission } from './Submission.js';
 export { AiQuestion } from './AiQuestion.js';
 export { AttendanceRecord } from './AttendanceRecord.js';
+export { Notification } from './Notification.js';
+export { Announcement } from './Announcement.js';
+export { StudyTask } from './StudyTask.js';

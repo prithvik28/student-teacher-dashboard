@@ -30,11 +30,18 @@ export const SYSTEM_PROMPT = [
   'Keep answers under 300 words. Use plain text (no Markdown tables).',
 ].join(' ');
 
+export const PERSONAL_PROMPT = [
+  'You are also this student\'s personal tutor. Below is a summary of their own topic levels (no names).',
+  'Use it to suggest what to study next, explain their trends kindly, and recommend practice for weak topics first.',
+  'Be encouraging and specific. Never shame the student.',
+].join(' ');
+
 export class AiUnavailableError extends Error {}
 
-function demoAnswer(question, subjectName) {
+function demoAnswer(question, subjectName, context) {
   return [
     'DEMO MODE: no OpenAI API key is set on the server, so this is a sample answer, not real AI.',
+    ...(context ? ['', 'In personalised mode, the AI would also use this summary of your topic levels:', context] : []),
     '',
     `You asked${subjectName ? ` about ${subjectName}` : ''}: "${question.slice(0, 120)}${question.length > 120 ? '…' : ''}"`,
     '',
@@ -44,9 +51,10 @@ function demoAnswer(question, subjectName) {
 }
 
 // Returns { answer, mode }. Throws AiUnavailableError with a friendly message if OpenAI fails.
-export async function askAi({ question, subjectName }) {
+// context (optional): a short summary of the student's own topic levels for the personalised tutor.
+export async function askAi({ question, subjectName, context }) {
   const cfg = getAiConfig();
-  if (cfg.mode === 'demo') return { answer: demoAnswer(question, subjectName), mode: 'demo' };
+  if (cfg.mode === 'demo') return { answer: demoAnswer(question, subjectName, context), mode: 'demo' };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), cfg.timeoutMs);
@@ -60,6 +68,7 @@ export async function askAi({ question, subjectName }) {
         max_completion_tokens: cfg.maxAnswerTokens,
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
+          ...(context ? [{ role: 'system', content: `${PERSONAL_PROMPT}\n${context}` }] : []),
           { role: 'user', content: subjectName ? `Subject: ${subjectName}\nQuestion: ${question}` : question },
         ],
       }),

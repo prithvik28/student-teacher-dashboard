@@ -34,8 +34,8 @@ export async function computeClassSubject(classId, subjectId) {
       const mine = results.filter((r) => String(r.student) === String(e.student._id));
       const t = topicBreakdown(assessments, mine);
       const o = overall(assessments, mine);
-      const supportTopics = t.filter((x) => x.category === 'needs_support').map((x) => x.name);
-      const lowOverall = o.percentage !== null && o.assessmentCount >= analyticsConfig.minAssessments && o.percentage < analyticsConfig.improvementMin;
+      const supportTopics = t.filter((x) => x.category === 'remedial').map((x) => x.name);
+      const lowOverall = o.percentage !== null && o.assessmentCount >= analyticsConfig.minAssessments && o.percentage < analyticsConfig.remedialBelow;
       return {
         id: e.student._id,
         name: e.student.name,
