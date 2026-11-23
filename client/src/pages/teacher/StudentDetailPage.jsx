@@ -37,14 +37,16 @@ export default function StudentDetailPage() {
                 <Suspense fallback={<p role="status">Loading chart…</p>}>
                   <SubjectAverageChart subjects={subjects} label={`${student.name}: average percentage per subject, with the class average`} />
                 </Suspense>
-                <table className="table">
-                  <thead><tr><th scope="col">Subject</th><th scope="col">Average</th><th scope="col">Class average</th><th scope="col">Attendance</th></tr></thead>
-                  <tbody>
-                    {subjects.map((s) => (
-                      <tr key={s.subjectId}><td>{s.subjectName}</td><td><Score value={s.average} /></td><td><Score value={s.classAverage} /></td><td><Score value={s.attendance} /></td></tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-scroll">
+                  <table className="table">
+                    <thead><tr><th scope="col">Subject</th><th scope="col">Average</th><th scope="col">Class average</th><th scope="col">Attendance</th></tr></thead>
+                    <tbody>
+                      {subjects.map((s) => (
+                        <tr key={s.subjectId}><td>{s.subjectName}</td><td><Score value={s.average} /></td><td><Score value={s.classAverage} /></td><td><Score value={s.attendance} /></td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
                 <ScoreLegend />
                 <p className="muted small">{averages.data.scope} The report card PDF follows the same rule.</p>
               </>

@@ -20,7 +20,7 @@ export async function list(req, res) {
 
 // POST /api/notifications/:id/read
 export async function markRead(req, res) {
-  const n = await Notification.findOneAndUpdate({ _id: req.valid.params.id, user: req.user.id }, { readAt: new Date() }, { new: true });
+  const n = await Notification.findOneAndUpdate({ _id: req.valid.params.id, user: req.user.id }, { readAt: new Date() }, { returnDocument: 'after' });
   if (!n) throw httpError(404, 'Notification not found.');
   res.json({ success: true, data: { notification: shape(n) } });
 }

@@ -17,7 +17,8 @@ const SWITCHES = [
   ['notifyAnnouncements', 'Announcements', 'News and reminders from teachers.'],
 ];
 
-const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+// Only words that start with a letter, so "Admin (demo)" gives "AD", not "A(".
+const initials = (name = '') => name.split(/\s+/).map((p) => p.replace(/[^\p{L}]/gu, '')).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 
 // Profile details (read-only, set by the school), contact + short bio, notification and study preferences, password.
 export default function ProfilePage() {

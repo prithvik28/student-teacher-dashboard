@@ -39,23 +39,25 @@ export default function EnterMarksPage() {
           {list.error && <Alert tone="error">{list.error}</Alert>}
           {list.data && list.data.assessments.length === 0 && <EmptyState message="No assessments recorded yet." />}
           {list.data?.assessments.length > 0 && (
-            <table className="table">
-              <thead>
-                <tr><th scope="col">Assessment</th><th scope="col">Date</th><th scope="col">Out of</th><th scope="col">Marks entered</th><th scope="col">Class average</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr>
-              </thead>
-              <tbody>
-                {list.data.assessments.map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.title}</td>
-                    <td>{formatDate(a.date)}</td>
-                    <td>{a.totalMax}</td>
-                    <td>{a.resultsEntered} / {a.studentCount}</td>
-                    <td><Score value={a.classAverage} /></td>
-                    <td><Button variant="secondary" onClick={() => setView({ name: 'sheet', id: a.id })}>Open marks sheet</Button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll">
+              <table className="table">
+                <thead>
+                  <tr><th scope="col">Assessment</th><th scope="col">Date</th><th scope="col">Out of</th><th scope="col">Marks entered</th><th scope="col">Class average</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr>
+                </thead>
+                <tbody>
+                  {list.data.assessments.map((a) => (
+                    <tr key={a.id}>
+                      <td>{a.title}</td>
+                      <td>{formatDate(a.date)}</td>
+                      <td>{a.totalMax}</td>
+                      <td>{a.resultsEntered} / {a.studentCount}</td>
+                      <td><Score value={a.classAverage} /></td>
+                      <td><Button variant="secondary" onClick={() => setView({ name: 'sheet', id: a.id })}>Open marks sheet</Button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
       )}

@@ -31,20 +31,22 @@ export default function TeacherAssignmentsPage() {
           {list.error && <Alert tone="error">{list.error}</Alert>}
           {list.data && list.data.assignments.length === 0 && <EmptyState message="No assignments yet." />}
           {list.data?.assignments.length > 0 && (
-            <table className="table">
-              <thead><tr><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Due</th><th scope="col">Submitted</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
-              <tbody>
-                {list.data.assignments.map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.title}</td>
-                    <td><AssignmentStatusBadge status={a.status} /></td>
-                    <td>{formatDateTime(a.dueAt)}</td>
-                    <td>{a.status === 'draft' ? '—' : `${a.submitted} / ${a.studentCount}${a.late ? ` (${a.late} late)` : ''}`}</td>
-                    <td><Button variant="secondary" onClick={() => setView({ name: 'detail', id: a.id })}>Open</Button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll">
+              <table className="table">
+                <thead><tr><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Due</th><th scope="col">Submitted</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                  {list.data.assignments.map((a) => (
+                    <tr key={a.id}>
+                      <td>{a.title}</td>
+                      <td><AssignmentStatusBadge status={a.status} /></td>
+                      <td>{formatDateTime(a.dueAt)}</td>
+                      <td>{a.status === 'draft' ? '—' : `${a.submitted} / ${a.studentCount}${a.late ? ` (${a.late} late)` : ''}`}</td>
+                      <td><Button variant="secondary" onClick={() => setView({ name: 'detail', id: a.id })}>Open</Button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
       )}

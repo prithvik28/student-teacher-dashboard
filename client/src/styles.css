@@ -30,7 +30,7 @@
   --mint-50: #ebf8f2;
   --mint-100: #d4f1e4;
   --mint-500: #2f9e72;
-  --mint-700: #1f7a55;
+  --mint-700: #1a6b4a; /* darkened from #1f7a55 for WCAG AA contrast on mint-100 chips (a11y review) */
 
   /* Sky blue (information, analytics) */
   --sky-50: #ebf4fe;
@@ -506,3 +506,7 @@ details summary { cursor: pointer; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Admin student search: wide enough to show its hint text (final polish) */
+.input-search { min-width: 15rem; }
+@media (max-width: 640px) { .input-search { min-width: 0; width: 100%; } }

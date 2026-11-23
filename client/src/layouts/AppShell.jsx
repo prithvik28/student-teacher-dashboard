@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { NAVIGATION, ROLE_LABELS } from '../config/navigation.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -6,7 +6,8 @@ import { apiRequest } from '../api/client.js';
 import Icon from '../components/ui/Icon.jsx';
 import BrandMark from '../components/ui/BrandMark.jsx';
 
-const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+// Only words that start with a letter, so "Admin (demo)" gives "AD", not "A(".
+const initials = (name = '') => name.split(/\s+/).map((p) => p.replace(/[^\p{L}]/gu, '')).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
 
 // Other pages call this after reading notifications so the bell's number updates straight away.
 export const refreshNotificationCount = () => window.dispatchEvent(new Event('notifications:changed'));
@@ -92,7 +93,9 @@ export default function AppShell() {
         </nav>
 
         <main id="main" className="content" tabIndex={-1}>
-          <Outlet />
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

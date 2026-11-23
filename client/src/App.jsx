@@ -3,30 +3,30 @@ import { Routes, Route, Navigate } from 'react-router';
 import AppShell from './layouts/AppShell.jsx';
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
-import StudentDashboard from './pages/student/StudentDashboard.jsx';
-import TeacherDashboard from './pages/teacher/TeacherDashboard.jsx';
-import EnterMarksPage from './pages/teacher/EnterMarksPage.jsx';
-import TeacherAssignmentsPage from './pages/teacher/AssignmentsPage.jsx';
-import StudentAssignmentsPage from './pages/student/AssignmentsPage.jsx';
-import AssignmentDetailPage from './pages/student/AssignmentDetailPage.jsx';
-import AssistantPage from './pages/student/AssistantPage.jsx';
-import StudentAttendancePage from './pages/student/AttendancePage.jsx';
-import StudyPlanPage from './pages/student/StudyPlanPage.jsx';
-import TeacherAttendancePage from './pages/teacher/AttendancePage.jsx';
-import AtRiskPage from './pages/teacher/AtRiskPage.jsx';
-import StudentDetailPage from './pages/teacher/StudentDetailPage.jsx';
-import ChangePasswordPage from './pages/auth/ChangePasswordPage.jsx';
-import ManageStudentsPage from './pages/admin/ManageStudentsPage.jsx';
-import StudentRemedialPage from './pages/student/RemedialPage.jsx';
-import TeacherRemedialPage from './pages/teacher/RemedialPage.jsx';
-import NotificationsPage from './pages/shared/NotificationsPage.jsx';
-import AnnouncementsPage from './pages/shared/AnnouncementsPage.jsx';
-import ProfilePage from './pages/shared/ProfilePage.jsx';
-
-// Pages with charts are loaded only when opened ("code splitting"), so the login page stays small and fast.
+// Every page inside the app is loaded only when it is first opened ("code splitting"), so the login page
+// downloads a small file and opens fast. AppShell shows a loading message while a page's file arrives.
+const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard.jsx'));
+const TeacherDashboard = lazy(() => import('./pages/teacher/TeacherDashboard.jsx'));
+const EnterMarksPage = lazy(() => import('./pages/teacher/EnterMarksPage.jsx'));
+const TeacherAssignmentsPage = lazy(() => import('./pages/teacher/AssignmentsPage.jsx'));
+const StudentAssignmentsPage = lazy(() => import('./pages/student/AssignmentsPage.jsx'));
+const AssignmentDetailPage = lazy(() => import('./pages/student/AssignmentDetailPage.jsx'));
+const AssistantPage = lazy(() => import('./pages/student/AssistantPage.jsx'));
+const StudentAttendancePage = lazy(() => import('./pages/student/AttendancePage.jsx'));
+const StudyPlanPage = lazy(() => import('./pages/student/StudyPlanPage.jsx'));
+const TeacherAttendancePage = lazy(() => import('./pages/teacher/AttendancePage.jsx'));
+const AtRiskPage = lazy(() => import('./pages/teacher/AtRiskPage.jsx'));
+const StudentDetailPage = lazy(() => import('./pages/teacher/StudentDetailPage.jsx'));
+const ChangePasswordPage = lazy(() => import('./pages/auth/ChangePasswordPage.jsx'));
+const ManageStudentsPage = lazy(() => import('./pages/admin/ManageStudentsPage.jsx'));
+const StudentRemedialPage = lazy(() => import('./pages/student/RemedialPage.jsx'));
+const TeacherRemedialPage = lazy(() => import('./pages/teacher/RemedialPage.jsx'));
+const NotificationsPage = lazy(() => import('./pages/shared/NotificationsPage.jsx'));
+const AnnouncementsPage = lazy(() => import('./pages/shared/AnnouncementsPage.jsx'));
+const ProfilePage = lazy(() => import('./pages/shared/ProfilePage.jsx'));
 const AnalyticsPage = lazy(() => import('./pages/teacher/AnalyticsPage.jsx'));
 const MarksPage = lazy(() => import('./pages/student/MarksPage.jsx'));
-const withLoading = (el) => <Suspense fallback={<p role="status">Loading…</p>}>{el}</Suspense>;
+const withLoading = (el) => <Suspense fallback={<p className="container" role="status">Loading…</p>}>{el}</Suspense>;
 import StatusPage from './pages/StatusPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import { useAuth, homePathFor } from './auth/AuthContext.jsx';
@@ -81,7 +81,7 @@ export default function App() {
         <Route path="profile" element={<ProfilePage />} />
       </Route>
 
-      <Route path="/change-password" element={<ChangePasswordPage />} />
+      <Route path="/change-password" element={withLoading(<ChangePasswordPage />)} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

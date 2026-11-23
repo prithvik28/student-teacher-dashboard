@@ -147,7 +147,7 @@ export default function ManageStudentsPage() {
             <option value="disabled">Disabled only</option>
           </select>
           <label className="visually-hidden" htmlFor="filter-q">Search students</label>
-          <input id="filter-q" className="input-small" placeholder="Name, email or roll no." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input id="filter-q" className="input-small input-search" type="search" placeholder="Name, email or roll no." value={search} onChange={(e) => setSearch(e.target.value)} />
           <button type="submit" className="btn btn--secondary btn--small">Search</button>
         </form>
 

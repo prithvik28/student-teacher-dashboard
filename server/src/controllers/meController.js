@@ -58,6 +58,6 @@ export async function updateProfile(req, res) {
   if (phone !== undefined) set.phone = phone;
   if (bio !== undefined) set.bio = bio;
   for (const [k, v] of Object.entries(preferences || {})) set[`preferences.${k}`] = v;
-  const u = await User.findByIdAndUpdate(req.user.id, { $set: set }, { new: true, runValidators: true });
+  const u = await User.findByIdAndUpdate(req.user.id, { $set: set }, { returnDocument: 'after', runValidators: true });
   res.json({ success: true, data: { profile: profileShape(u) } });
 }
