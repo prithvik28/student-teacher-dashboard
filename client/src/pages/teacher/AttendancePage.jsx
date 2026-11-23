@@ -83,7 +83,7 @@ export default function AttendancePage() {
                 <Button variant="secondary" onClick={() => setStatuses(Object.fromEntries(students.map((s) => [s.id, 'present'])))}>Mark all present</Button>
                 <span className="muted small" aria-live="polite">{counts.map(([l, n]) => `${n} ${l.toLowerCase()}`).join(' · ')}</span>
               </div>
-              <div className="table-scroll">
+              <div className="table-scroll" tabIndex={0}>
                 <table className="table">
                   <thead><tr><th scope="col">Roll</th><th scope="col">Student</th><th scope="col">Status</th></tr></thead>
                   <tbody>
@@ -126,7 +126,7 @@ export default function AttendancePage() {
             <>
               <p className="muted small">{summary.data.sessions} classes marked{summary.data.lastDate ? `, latest ${formatDate(summary.data.lastDate)}` : ''}. Late counts as attended. Below {summary.data.thresholds.attendanceBelow}% shows up in at-risk alerts.</p>
               <ScoreLegend />
-              <div className="table-scroll">
+              <div className="table-scroll" tabIndex={0}>
                 <table className="table">
                   <thead><tr><th scope="col">Roll</th><th scope="col">Student</th><th scope="col">Attendance</th><th scope="col">Present</th><th scope="col">Late</th><th scope="col">Absent</th></tr></thead>
                   <tbody>

@@ -10,7 +10,7 @@ A full-stack MERN web application for schools and colleges. Teachers record subj
 - Dashboard: classes, subject averages chart (with class average), attendance %, upcoming deadlines, topics to practise
 - My marks: overall, trend chart, topic-wise table, every assessment (all colour-coded)
 - **Study plan**: the 2 weakest topics in each subject with 3 concrete practice ideas each (works with no AI key; optional "Personalise with AI" when a key is set)
-- **Attendance**: % per subject and overall
+- **Attendance**: % per subject and overall, plus a date-wise **Attendance History** (every recorded class with date, subject and Present / Late / Absent; filter by subject, month or date; newest first)
 - **Report card (PDF)** download
 - Assignments (submit a note/link) and the AI doubt assistant
 
@@ -171,6 +171,7 @@ See **docs/deployment.md**: GitHub (code) → MongoDB Atlas free cluster (databa
 - Every enrolled student must have a status, and only enrolled students are accepted.
 - **Attendance % = (present + late) ÷ classes marked × 100.** Late counts as attended.
 - Students: **Menu → Attendance** shows their own % per subject and overall.
+- Below that, **Attendance History** lists every class the student was marked in: the real register date, subject and status, newest first. Filters: subject, month, or one date. The rows come from the same `attendancerecords` documents as the percentages (one row per register that contains the student), so the counts always match the summary; nothing is copied, stored again or recalculated. Students only ever receive their own entry from each register.
 
 ## At-risk alerts (teachers)
 A student appears if **any** rule matches in the teacher's subject (settings in `server/src/config/analytics.js`, overridable in `.env`):
@@ -291,6 +292,7 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | PUT | `/api/attendance/classes/:classId/subjects/:subjectId` | teacher of that pair | `{ date, entries: [{ studentId, status: present\|absent\|late }] }`; every enrolled student exactly once; upsert (201 new, 200 updated / unchanged); audited |
 | GET | `/api/attendance/classes/:classId/subjects/:subjectId/summary` | teacher of that pair | attendance % per student (+ present / late / absent counts, band) |
 | GET | `/api/attendance/me` | student | own attendance per subject + overall |
+| GET | `/api/attendance/me/history?subjectId=&month=YYYY-MM&date=YYYY-MM-DD` | student | own date-wise attendance `{ records: [{ date, subjectId, subjectName, status }], total, subjects, months }`, newest first; all filters optional (date wins over month); unknown parameters → 400; read-only |
 | GET | `/api/analytics/at-risk?classId&subjectId` | teacher | at-risk students in their own pairs, sorted by severity, with reasons; 403 for a section / pair they don't teach |
 | GET | `/api/analytics/me/subject-averages` | student | own average % per subject + band + class average |
 | GET | `/api/analytics/students/:id/subject-averages` | teacher of that student | only the subject(s) this teacher teaches the student, + attendance % |
@@ -393,7 +395,7 @@ It prints a one-time password for `admin@demo.local`. Run it again any time to g
 - **No duplicates:** each reminder has the key `deadline:<assignmentId>`, and a unique `(user, key)` index in MongoDB guarantees one per student per assignment even if two sweeps run at once. Students who switched deadline notifications off get none.
 
 ## Project status (final)
-**Completed:** every feature listed above, plus the final-milestone work: deprecated Mongoose options replaced (`returnDocument: 'after'`), every page lazy-loaded (first-load JavaScript down from 374 kB to 282 kB, 109 → 89 kB gzipped), reliable deadline reminders, tables that scroll sideways on phones, a colour-contrast fix, avatar initials and admin search-box polish, full API documentation, diagrams, report, viva Q&A and accessibility / security reviews (`docs/`).
+**Completed:** every feature listed above, plus the final-milestone work: deprecated Mongoose options replaced (`returnDocument: 'after'`), every page lazy-loaded (first-load JavaScript down from 374 kB to 282 kB, 109 → 89 kB gzipped), reliable deadline reminders, tables that scroll sideways on phones (and can be scrolled with the keyboard), a colour-contrast fix, date-wise student Attendance History with subject / month / date filters, avatar initials and admin search-box polish, full API documentation, diagrams, report, viva Q&A and accessibility / security reviews (`docs/`).
 
 **Admin scope (final decision):** the admin page manages **student accounts only** (view, add, enable / disable, reset password). Teachers, sections, subjects and teaching assignments are created with the seed / course-data scripts (`server/scripts/`).
 

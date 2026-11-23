@@ -37,7 +37,7 @@ export default function StudentDetailPage() {
                 <Suspense fallback={<p role="status">Loading chart…</p>}>
                   <SubjectAverageChart subjects={subjects} label={`${student.name}: average percentage per subject, with the class average`} />
                 </Suspense>
-                <div className="table-scroll">
+                <div className="table-scroll" tabIndex={0}>
                   <table className="table">
                     <thead><tr><th scope="col">Subject</th><th scope="col">Average</th><th scope="col">Class average</th><th scope="col">Attendance</th></tr></thead>
                     <tbody>

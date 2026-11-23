@@ -4,7 +4,7 @@ Scope: the Express API, the React client, the seed/admin scripts and the Render 
 
 ## How it was checked
 - Read every route file and checked that each endpoint has `requireAuth`, the right `requireRole`, input validation, and a resource-scope check (`accessService.js` / TeachingAssignment).
-- Ran the automated permission tests (`server/tests/permissions.test.js`, `admin.test.js`, `m9.test.js` and others): **193 server tests pass**, run 3 times in a row with no flaky failures.
+- Ran the automated permission tests (`server/tests/permissions.test.js`, `admin.test.js`, `m9.test.js` and others): **193 server tests pass**, run 3 times in a row with no flaky failures (200 after the attendance-history feature was added, including its own permission tests: teacher → 403, signed out → 401, unknown query parameters → 400, and no other student's id in the response).
 - Live smoke test on the production build with seeded demo data: student → admin API = **403**, admin → teacher API = **403**, report card returns `application/pdf` only to the right user.
 - `npm audit` (all dependencies, including dev): **0 known vulnerabilities**.
 - Searched every Git-tracked file for secrets (API keys, Atlas connection strings with passwords, private keys): **none found** (only the `PASSWORD` placeholder in `docs/deployment.md`). `server/.env` is git-ignored.

@@ -31,7 +31,7 @@ export default function TeacherAssignmentsPage() {
           {list.error && <Alert tone="error">{list.error}</Alert>}
           {list.data && list.data.assignments.length === 0 && <EmptyState message="No assignments yet." />}
           {list.data?.assignments.length > 0 && (
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Due</th><th scope="col">Submitted</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>

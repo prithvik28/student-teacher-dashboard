@@ -124,7 +124,7 @@ export default function TeacherDashboard() {
           {classes.error && <Alert tone="error">{classes.error}</Alert>}
           {classes.data && teaching.length === 0 && <EmptyState message="No classes assigned to you yet." />}
           {teaching.length > 0 && (
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <caption className="visually-hidden">Classes and subjects you teach</caption>
                 <thead><tr><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Students</th></tr></thead>

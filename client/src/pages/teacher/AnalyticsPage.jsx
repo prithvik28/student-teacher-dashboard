@@ -32,7 +32,7 @@ export default function AnalyticsPage() {
         <>
           <Card title="Class average by topic">
             <TopicBarChart topics={data.topics} thresholds={data.thresholds} label={`Class average by topic for ${pair.className}, ${pair.subjectName}`} />
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th scope="col">Topic</th><th scope="col">Class average</th><th scope="col">Assessments</th><th scope="col">Status</th></tr></thead>
                 <tbody>
@@ -49,7 +49,7 @@ export default function AnalyticsPage() {
           </Card>
 
           <Card title="Assessments">
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th scope="col">Assessment</th><th scope="col">Date</th><th scope="col">Entered</th><th scope="col">Absent</th><th scope="col">Average</th></tr></thead>
                 <tbody>
@@ -64,7 +64,7 @@ export default function AnalyticsPage() {
           </Card>
 
           <Card title="Students">
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <thead><tr><th scope="col">Roll</th><th scope="col">Student</th><th scope="col">Overall</th><th scope="col">Topics needing support</th><th scope="col">Note</th></tr></thead>
                 <tbody>

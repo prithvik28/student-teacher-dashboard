@@ -39,7 +39,7 @@ export default function EnterMarksPage() {
           {list.error && <Alert tone="error">{list.error}</Alert>}
           {list.data && list.data.assessments.length === 0 && <EmptyState message="No assessments recorded yet." />}
           {list.data?.assessments.length > 0 && (
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <thead>
                   <tr><th scope="col">Assessment</th><th scope="col">Date</th><th scope="col">Out of</th><th scope="col">Marks entered</th><th scope="col">Class average</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr>

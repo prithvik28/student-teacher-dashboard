@@ -74,7 +74,7 @@ Short, honest answers you can say in your own words. File names point to where e
 
 ## F. Testing and quality
 31. **How did you test?**
-    Vitest + Supertest + mongodb-memory-server for the API (193 tests), Vitest + React Testing Library for the UI (63 tests), plus a production-build click-through with Playwright and an axe-core accessibility scan.
+    Vitest + Supertest + mongodb-memory-server for the API (200 tests), Vitest + React Testing Library for the UI (65 tests), plus a production-build click-through with Playwright and an axe-core accessibility scan.
 32. **Why an in-memory MongoDB for tests?**
     Each run starts from the same known data, needs no installed database, and never touches real data.
 33. **What did the accessibility review find?**
@@ -87,5 +87,7 @@ Short, honest answers you can say in your own words. File names point to where e
     Demo data only, single institution/year, no file uploads or CSV import, in-app notifications only, Render free tier sleeps (slow first request), AI needs your own key.
 36. **Why isn't teacher management in the admin page?**
     A scope decision: the admin handles student accounts only; teachers, sections and subjects are provisioned with the scripts, which keeps the admin's power small (least privilege).
-37. **What would you add next?**
+37. **How does the date-wise attendance history work without duplicating data?**
+    Each register (`AttendanceRecord`) already stores its real date. `GET /api/attendance/me/history` finds the registers that contain the signed-in student, returns only that student's entry from each (date, subject, status), newest first, with optional subject / month / date filters. It is read-only and uses the same records as the percentages, so the totals always match.
+38. **What would you add next?**
     File uploads with virus scanning, CSV import, email notifications, multi-year support, and a shared rate-limit store for scaling.

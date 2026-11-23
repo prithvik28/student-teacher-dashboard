@@ -9,7 +9,7 @@ date: "November 2026"
 **Guide:** [TO FILL] · **Department / Institution:** [TO FILL]
 
 # Abstract
-BMS PUBLIC SCHOOL is a full-stack web portal that connects teachers and students around academic progress. Teachers record topic-wise marks, attendance and assignments; the system turns these into analytics, at-risk alerts, remedial work, study plans and PDF report cards. Students see only their own data and can ask an AI doubt assistant that runs through the server. The system is built with MongoDB, Express, React and Node.js, enforces every permission on the server, and is covered by 256 automated tests. It runs on synthetic data only.
+BMS PUBLIC SCHOOL is a full-stack web portal that connects teachers and students around academic progress. Teachers record topic-wise marks, attendance and assignments; the system turns these into analytics, at-risk alerts, remedial work, study plans and PDF report cards. Students see only their own data and can ask an AI doubt assistant that runs through the server. The system is built with MongoDB, Express, React and Node.js, enforces every permission on the server, and is covered by 265 automated tests. It runs on synthetic data only.
 
 # 1. Introduction
 ## 1.1 Problem
@@ -29,7 +29,7 @@ Single institution, single academic year; roles: student, teacher, admin (studen
 ## 2.1 Functional
 | Role | Requirements |
 |---|---|
-| Student | Sign in; dashboard; marks by subject/topic with trend; attendance %; assignments (submit note/link, see feedback); study plan and planner; remedial work; AI tutor; announcements; notifications; profile; report card PDF |
+| Student | Sign in; dashboard; marks by subject/topic with trend; attendance % and date-wise attendance history with filters; assignments (submit note/link, see feedback); study plan and planner; remedial work; AI tutor; announcements; notifications; profile; report card PDF |
 | Teacher | Dashboard; create assessments and enter topic marks; class analytics; assignments (draft → publish → close, evaluate); attendance registers; at-risk list; student detail + report card; remedial learning; announcements; notifications |
 | Admin | View, add, enable/disable students; reset student passwords (one-time password) |
 
@@ -65,6 +65,7 @@ MongoDB + Mongoose 9, Express 5, React 19 + Vite 8 + React Router, Node.js 22; b
 - **Topic %** = Σ obtained ÷ Σ max × 100 across assessments; absences skipped; a level is assigned only after 2+ assessments.
 - **Performance levels:** ≥ 80% Strong, 60–79.9% Satisfactory, 40–59.9% Needs improvement, < 40% Remedial (same thresholds on server and client, checked by a test).
 - **Attendance %** = (present + late) ÷ sessions marked × 100.
+- **Attendance history:** each register already stores its real date, so the student's dated list (date, subject, status, newest first) is read straight from the same registers. Nothing is copied or recalculated, and the row counts always equal the percentages' class counts.
 - **At-risk score:** low marks 3, low attendance 3, falling trend 2, missed assignments 2; ≥ 5 high priority.
 - **Deadline reminders:** a background sweep every 15 minutes (plus on publish / deadline change) reminds each student without a submission about work due in 48 hours; a unique `(user, key)` index guarantees one reminder per student per assignment.
 
@@ -82,7 +83,7 @@ MongoDB + Mongoose 9, Express 5, React 19 + Vite 8 + React Router, Node.js 22; b
 | M8a | Attendance, at-risk alerts, study plan, PDF report card |
 | M8b | Admin page for student accounts, forced password change |
 | M9 | Redesign, remedial learning, notifications, announcements, study planner, AI tutor modes, profile, achievements |
-| Final | Mongoose fixes, lazy loading, reliable deadline reminders, mobile tables, contrast fix, full docs and reviews |
+| Final | Mongoose fixes, lazy loading, reliable deadline reminders, mobile tables, contrast fix, date-wise attendance history, full docs and reviews |
 
 # 5. Security
 Server-side authorisation on every route; bcrypt hashes; httpOnly SameSite cookies; CSRF double-submit tokens; zod strict validation and Mongoose `sanitizeFilter`; helmet headers with CSP; rate limits on login, password change, AI and the API; audit logs with before/after; least-privilege report cards; AI data minimisation. `npm audit` reports 0 vulnerabilities and no secrets are tracked in Git. Full findings: `docs/security-review.md`.
@@ -90,8 +91,8 @@ Server-side authorisation on every route; bcrypt hashes; httpOnly SameSite cooki
 # 6. Testing and results
 | Suite | Files | Tests | Result |
 |---|---|---|---|
-| Server (API, permissions, calculations, PDF, reminders) | 16 | 193 | All pass (3 consecutive runs) |
-| Client (pages, forms, navigation) | 9 | 63 | All pass |
+| Server (API, permissions, calculations, PDF, reminders, attendance history) | 17 | 200 | All pass |
+| Client (pages, forms, navigation) | 10 | 65 | All pass |
 | Production build (Vite) | – | – | Succeeds |
 | Click-through, production build, seeded data | 22 signed-in pages × desktop + phone | – | No console errors, no failed API calls |
 | Accessibility (axe-core, WCAG 2.1 AA) | 23 pages | – | 0 violations after fixes |
@@ -111,7 +112,11 @@ Captured from the production build with synthetic demo data (full set in `docs/s
 
 ![Admin – Manage students](screenshots/06-admin-students.png)
 
+![Student – Attendance History below the existing summary (filtered by subject and month)](screenshots/09-student-attendance-history.png)
+
 ![Phone view – At-risk students (table scrolls sideways)](screenshots/07-mobile-at-risk.png)
+
+![Phone view – Attendance History](screenshots/10-mobile-attendance-history.png)
 
 # 8. Limitations and future work
 **Limitations:** synthetic data only; one institution and year; submissions are note/link only; no CSV import; in-app notifications only; Render's free tier sleeps (slow first request, reminder sweep pauses while asleep); the AI tutor needs an OpenAI key; in-memory rate limits.

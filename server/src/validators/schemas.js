@@ -115,6 +115,15 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a valid date (YYYY-MM-D
 
 export const attendanceQuerySchema = z.object({ date: day.optional() });
 
+// Student's own date-wise history: optional subject, month (YYYY-MM) or single day filters.
+export const attendanceHistoryQuerySchema = z
+  .object({
+    subjectId: objectId.optional(),
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use a valid month (YYYY-MM).').optional(),
+    date: day.optional(),
+  })
+  .strict();
+
 export const saveAttendanceSchema = z
   .object({
     date: day,

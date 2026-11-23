@@ -158,7 +158,7 @@ export default function ManageStudentsPage() {
         {list.length > 0 && (
           <>
             <p className="muted small">{list.length} student{list.length === 1 ? '' : 's'}</p>
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <thead>
                   <tr><th scope="col">Roll no.</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Section</th><th scope="col">Status</th><th scope="col">Actions</th></tr>

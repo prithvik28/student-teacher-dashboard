@@ -48,7 +48,7 @@ function TopicGroup({ group, pair, onAssigned }) {
   return (
     <Card title={group.topicName} icon="lifebuoy" tone="peach"
       action={<span className="chip tone-rose">{group.students.length} student{group.students.length === 1 ? '' : 's'} below 40%</span>}>
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table className="table">
           <thead><tr><th scope="col">Assign</th><th scope="col">Student</th><th scope="col">Topic level</th><th scope="col">Note</th></tr></thead>
           <tbody>
@@ -131,7 +131,7 @@ export default function TeacherRemedialPage() {
                   {a.title} <span className="muted small">· {a.topicName} · due {formatDateTime(a.dueAt)} · {a.completed}/{a.assigned} done</span>
                   {a.averageChange !== null && <span className={`chip ${a.averageChange >= 0 ? 'tone-mint' : 'tone-rose'}`} style={{ marginLeft: 6 }}>{a.averageChange >= 0 ? '+' : ''}{a.averageChange} pts avg</span>}
                 </summary>
-                <div className="table-scroll">
+                <div className="table-scroll" tabIndex={0}>
                   <table className="table">
                     <thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Before</th><th scope="col">Now</th><th scope="col">Change</th></tr></thead>
                     <tbody>

@@ -190,6 +190,7 @@ describe('student: attendance page', () => {
         { subjectId: 'm', subjectName: 'Mathematics', sessions: 5, present: 5, late: 0, absent: 0, percentage: 100 },
         { subjectId: 'p', subjectName: 'Physics', sessions: 5, present: 1, late: 1, absent: 3, percentage: 40 },
       ] }),
+      'GET /attendance/me/history': ok({ records: [], total: 0, subjects: [], months: [], filters: {} }),
     });
     renderAt('/student/attendance');
     expect(await screen.findByText('70%')).toBeInTheDocument();

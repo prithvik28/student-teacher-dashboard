@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { AttendanceRecord, Enrollment, Subject, TeachingAssignment } from '../models/index.js';
 import { teacherTeachesClassSubject } from '../services/accessService.js';
 import { audit } from '../services/auditService.js';
-import { todayString, parseDay, classSubjectAttendance, studentAttendance } from '../services/attendanceService.js';
+import { todayString, parseDay, classSubjectAttendance, studentAttendance, studentAttendanceHistory, dayString } from '../services/attendanceService.js';
 import { scoreBand, atRiskConfig, scoreBands } from '../config/analytics.js';
 import { httpError } from '../utils/httpError.js';
 
@@ -130,3 +130,40 @@ export async function myAttendance(req, res) {
   });
 }
 
+
+// GET /api/attendance/me/history?subjectId=&month=YYYY-MM&date=YYYY-MM-DD
+// The signed-in student's OWN attendance, one row per recorded class (date, subject, status), newest first.
+// Scoped to the same subjects as /attendance/me so the rows match the summary counts.
+export async function myAttendanceHistory(req, res) {
+  const { subjectId, month, date } = req.valid.query;
+  let from;
+  let to;
+  if (date) {
+    from = parseDay(date);
+    if (!from) throw invalid('date', 'Use a valid date (YYYY-MM-DD).');
+    to = new Date(from.getTime() + 86400000);
+  } else if (month) {
+    const [y, m] = month.split('-').map(Number);
+    from = new Date(Date.UTC(y, m - 1, 1));
+    to = new Date(Date.UTC(y, m, 1));
+  }
+  const classIds = (await Enrollment.find({ student: req.user.id })).map((e) => e.class);
+  const subjectIds = classIds.length ? await TeachingAssignment.distinct('subject', { class: mongoose.trusted({ $in: classIds }) }) : [];
+  const subjects = subjectIds.length ? await Subject.find({ _id: mongoose.trusted({ $in: subjectIds }) }).sort({ name: 1 }) : [];
+  const names = new Map(subjects.map((s) => [String(s._id), s]));
+  const [rows, all] = await Promise.all([
+    studentAttendanceHistory(req.user.id, { subjectIds, subjectId, from, to }),
+    AttendanceRecord.find({ 'entries.student': req.user.id, subject: mongoose.trusted({ $in: subjectIds }) }).select('date').lean(),
+  ]);
+  const months = [...new Set(all.map((r) => dayString(r.date).slice(0, 7)))].sort().reverse();
+  res.json({
+    success: true,
+    data: {
+      records: rows.map((r) => ({ ...r, subjectName: names.get(r.subjectId)?.name || 'Subject', subjectCode: names.get(r.subjectId)?.code || '' })),
+      total: rows.length,
+      subjects: subjects.map((s) => ({ subjectId: s._id, subjectName: s.name, subjectCode: s.code })),
+      months,
+      filters: { subjectId: subjectId || null, month: date ? null : month || null, date: date || null },
+    },
+  });
+}

@@ -110,7 +110,7 @@ export default function MarksPage() {
               {topics.length === 0 ? (
                 <EmptyState message={level ? 'No topics at this level.' : 'No topic data yet.'} />
               ) : (
-                <div className="table-scroll">
+                <div className="table-scroll" tabIndex={0}>
                   <table className="table">
                     <thead><tr><th scope="col">Topic</th><th scope="col">Marks</th><th scope="col">Score</th><th scope="col">Level</th></tr></thead>
                     <tbody>
@@ -130,7 +130,7 @@ export default function MarksPage() {
 
             <Card title="Assessment history">
               {results.length === 0 ? <EmptyState message="No assessments of this type." /> : (
-                <div className="table-scroll">
+                <div className="table-scroll" tabIndex={0}>
                   <table className="table">
                     <thead><tr><th scope="col">Assessment</th><th scope="col">Type</th><th scope="col">Date</th><th scope="col">Marks</th><th scope="col">Score</th></tr></thead>
                     <tbody>

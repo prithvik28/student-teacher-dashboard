@@ -58,7 +58,7 @@ export default function StudentAssignmentsPage() {
             {ordered.length === 0 ? (
               <EmptyState message={tab === 'pending' ? 'No upcoming assignments.' : 'Nothing here yet.'} />
             ) : (
-              <div className="table-scroll">
+              <div className="table-scroll" tabIndex={0}>
                 <table className="table">
                   <thead><tr><th scope="col">Assignment</th><th scope="col">Subject</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Marks</th></tr></thead>
                   <tbody>
