@@ -100,7 +100,11 @@ export async function askAi({ question, subjectName, context }) {
 
     if (!res.ok) {
       const detail = data?.error?.message || 'Unknown error';
-      console.error(`Gemini request failed with status ${res.status}`);
+      const errorDetails = await res.text();
+      console.error(
+         `Gemini request failed with status ${res.status}:`,
+        errorDetails.slice(0, 1500)
+      );
 
       if (res.status === 401 || res.status === 403) {
         throw new AiUnavailableError(
