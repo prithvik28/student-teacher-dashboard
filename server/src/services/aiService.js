@@ -99,28 +99,28 @@ export async function askAi({ question, subjectName, context }) {
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      const detail = data?.error?.message || 'Unknown error';
-      const errorDetails = await res.text();
-      console.error(
-         `Gemini request failed with status ${res.status}:`,
-        errorDetails.slice(0, 1500)
-      );
+     const detail = String(data?.error?.message || 'Unknown error');
 
-      if (res.status === 401 || res.status === 403) {
+     console.error(
+        `Gemini request failed with status ${res.status}:`,
+       detail.slice(0, 1500)
+     );
+
+     if (res.status === 401 || res.status === 403) {
+       throw new AiUnavailableError(
+         'The AI service is not configured correctly. Please contact the project team.'
+       );
+     }
+
+     if (res.status === 429) {
         throw new AiUnavailableError(
-          'The AI service is not configured correctly. Please contact the project team.'
+         'The free AI usage limit has been reached. Please try again later.'
         );
-      }
+     }
 
-      if (res.status === 429) {
-        throw new AiUnavailableError(
-          'The free AI usage limit has been reached. Please try again later.'
-        );
-      }
-
-      throw new AiUnavailableError(
-        'The AI service is unavailable right now. Please try again later.'
-      );
+     throw new AiUnavailableError(
+       'The AI service is unavailable right now. Please try again later.'
+     );
     }
 
     const answer = data?.candidates?.[0]?.content?.parts
