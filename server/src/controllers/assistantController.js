@@ -47,7 +47,14 @@ export async function ask(req, res) {
   const clean = redactPersonalInfo(question);
   let result;
   try {
-    const context = tutorMode === 'personal' ? await personalContext(req.user.id) : undefined;
+    const rawContext = tutorMode === 'personal'
+      ? await personalContext(req.user.id)
+      : undefined;
+
+    const context = rawContext
+      ? redactPersonalInfo(rawContext)
+      : undefined;
+
     result = await askAi({ question: clean, subjectName, context });
   } catch (err) {
     if (err instanceof AiUnavailableError) throw Object.assign(httpError(503, err.message), { expose: true });

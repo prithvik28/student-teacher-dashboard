@@ -10,6 +10,7 @@ export default defineConfig({
       JWT_SECRET: 'test-only-secret-that-is-long-enough-1234567890',
       BCRYPT_ROUNDS: '4', // fast hashing in tests only
       LOGIN_RATE_LIMIT: '5',
+      GEMINI_API_KEY: '',
     },
   },
 });

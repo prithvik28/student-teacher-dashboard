@@ -15,7 +15,7 @@ const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
 const send = (who, method, url, body) => who.agent[method](url).set('X-CSRF-Token', who.csrf).send(body);
 
 beforeAll(async () => {
-  delete process.env.OPENAI_API_KEY;
+  process.env.GEMINI_API_KEY = '';
   ({ mongo, data } = await startTestDb());
   s1 = await signIn(app, 'student1@demo.local');
   s3 = await signIn(app, 'student3@demo.local');
