@@ -62,4 +62,20 @@ export async function studentAttendance(studentId, subjectIds) {
   return { subjects, overall };
 }
 
+// One student's date-wise attendance: one row per register they appear in, newest first.
+// Reads the same AttendanceRecord documents as studentAttendance (nothing is copied or created),
+// so the rows always add up to the per-subject counts. Filters: subjectIds (scope), subjectId, from/to (Dates, to exclusive).
+export async function studentAttendanceHistory(studentId, { subjectIds, subjectId, from, to } = {}) {
+  const filter = { 'entries.student': studentId };
+  if (subjectIds) filter.subject = mongoose.trusted({ $in: subjectIds });
+  if (subjectId) filter.subject = subjectIds && !subjectIds.some((id) => String(id) === String(subjectId)) ? mongoose.trusted({ $in: [] }) : subjectId;
+  if (from || to) filter.date = mongoose.trusted({ ...(from && { $gte: from }), ...(to && { $lt: to }) });
+  const records = await AttendanceRecord.find(filter).select('subject date entries').sort({ date: -1, _id: -1 }).lean();
+  const sid = String(studentId);
+  return records.flatMap((r) => {
+    const entry = r.entries.find((e) => String(e.student) === sid); // only this student's entry, never classmates'
+    return entry ? [{ id: String(r._id), date: dayString(r.date), subjectId: String(r.subject), status: entry.status }] : [];
+  });
+}
+
 export { empty as emptyAttendance };

@@ -4,6 +4,7 @@ import Alert from '../../components/ui/Alert.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Score from '../../components/ui/Score.jsx';
 import ScoreLegend from '../../components/ScoreLegend.jsx';
+import AttendanceHistory from '../../components/attendance/AttendanceHistory.jsx';
 import { useApi } from '../../hooks/useApi.js';
 
 export default function StudentAttendancePage() {
@@ -25,18 +26,21 @@ export default function StudentAttendancePage() {
             )}
           </Card>
           <Card title="By subject">
-            <table className="table">
-              <thead><tr><th scope="col">Subject</th><th scope="col">Attendance</th><th scope="col">Present</th><th scope="col">Late</th><th scope="col">Absent</th><th scope="col">Classes</th></tr></thead>
-              <tbody>
-                {subjects.map((s) => (
-                  <tr key={s.subjectId}>
-                    <td>{s.subjectName}</td><td><Score value={s.percentage} /></td><td>{s.present}</td><td>{s.late}</td><td>{s.absent}</td><td>{s.sessions}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll" tabIndex={0}>
+              <table className="table">
+                <thead><tr><th scope="col">Subject</th><th scope="col">Attendance</th><th scope="col">Present</th><th scope="col">Late</th><th scope="col">Absent</th><th scope="col">Classes</th></tr></thead>
+                <tbody>
+                  {subjects.map((s) => (
+                    <tr key={s.subjectId}>
+                      <td>{s.subjectName}</td><td><Score value={s.percentage} /></td><td>{s.present}</td><td>{s.late}</td><td>{s.absent}</td><td>{s.sessions}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <ScoreLegend />
           </Card>
+          <AttendanceHistory />
         </div>
       )}
     </>

@@ -2,7 +2,7 @@
 
 A full-stack MERN web application for schools and colleges. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
 
-> **Status: Milestone 9 (redesign + remedial learning, notifications, study planner, AI tutor modes, profile).** Earlier: Milestone 8a. Sign-in, permissions, topic-wise marks, analytics with charts, assignments, the AI doubt assistant, attendance, at-risk alerts, weak-topic study plans, PDF report cards, subject-average charts and colour-coded scores work. Deployment guide: `docs/deployment.md`.
+> **Status: Final (Milestone 9 complete, 23 Nov 2026).** All planned features work and are tested: sign-in and permissions, topic-wise marks, analytics with charts, assignments with feedback, the AI doubt assistant / tutor, attendance, at-risk alerts, study plan and planner, remedial learning, notifications (with automatic deadline reminders), announcements, PDF report cards, profile & settings, and the admin page for student accounts. See "Project status" at the end. Deployment guide: `docs/deployment.md`.
 > Uses **synthetic (fake) demo data only**. No real student records.
 
 ## Features
@@ -10,7 +10,7 @@ A full-stack MERN web application for schools and colleges. Teachers record subj
 - Dashboard: classes, subject averages chart (with class average), attendance %, upcoming deadlines, topics to practise
 - My marks: overall, trend chart, topic-wise table, every assessment (all colour-coded)
 - **Study plan**: the 2 weakest topics in each subject with 3 concrete practice ideas each (works with no AI key; optional "Personalise with AI" when a key is set)
-- **Attendance**: % per subject and overall
+- **Attendance**: % per subject and overall, plus a date-wise **Attendance History** (every recorded class with date, subject and Present / Late / Absent; filter by subject, month or date; newest first)
 - **Report card (PDF)** download
 - Assignments (submit a note/link) and the AI doubt assistant
 
@@ -24,11 +24,15 @@ A full-stack MERN web application for schools and colleges. Teachers record subj
 **Everywhere:** marks and percentages are colour-coded green / amber / red, shown as the coloured percentage only, with a hidden word (Good / Average / Weak) for screen readers (see "Score colours").
 
 ## Team
-| Member | Role / areas | Contributions |
-|---|---|---|
-| Member 1 | _to fill_ | |
-| Member 2 | _to fill_ | |
-| Member 3 | _to fill_ | |
+> Placeholders: replace each `[TO FILL]` with the real name, register number and work done. Names are not invented here.
+
+| Member | Name / Reg. no. | Role / areas | Main contributions |
+|---|---|---|---|
+| Member 1 | [TO FILL] | [TO FILL, e.g. backend: models, API, security] | [TO FILL] |
+| Member 2 | [TO FILL] | [TO FILL, e.g. frontend: pages, charts, accessibility] | [TO FILL] |
+| Member 3 | [TO FILL] | [TO FILL, e.g. testing, deployment, documentation] | [TO FILL] |
+
+**Project documents:** `docs/architecture.md` (diagrams) · `docs/project-report.md` (report) · `docs/viva-qa.md` (viva questions) · `docs/accessibility-review.md` · `docs/security-review.md` · `docs/deployment.md` · `docs/phase-0-plan.md` · `docs/wireframes.md`
 
 ## Tech stack
 - **MongoDB + Mongoose 9**: database and data models
@@ -167,6 +171,7 @@ See **docs/deployment.md**: GitHub (code) → MongoDB Atlas free cluster (databa
 - Every enrolled student must have a status, and only enrolled students are accepted.
 - **Attendance % = (present + late) ÷ classes marked × 100.** Late counts as attended.
 - Students: **Menu → Attendance** shows their own % per subject and overall.
+- Below that, **Attendance History** lists every class the student was marked in: the real register date, subject and status, newest first. Filters: subject, month, or one date. The rows come from the same `attendancerecords` documents as the percentages (one row per register that contains the student), so the counts always match the summary; nothing is copied, stored again or recalculated. Students only ever receive their own entry from each register.
 
 ## At-risk alerts (teachers)
 A student appears if **any** rule matches in the teacher's subject (settings in `server/src/config/analytics.js`, overridable in `.env`):
@@ -252,7 +257,7 @@ AttendanceRecord { class, subject, teacher, date (day, midnight UTC), entries: [
 | aiquestions | A student's AI question + answer | private to that student; auto-deleted after 90 days |
 | attendancerecords | One register per class session (section + subject + day) with an entry per student | unique (class, subject, date); one doc per session keeps the count small (900 for the seed); index on `entries.student` for "my attendance" |
 
-## API (so far)
+## API
 All responses: `{ success: true, data: ... }` or `{ success: false, error: { message, fields? } }`.
 
 | Method | Path | Who | Notes |
@@ -287,6 +292,7 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | PUT | `/api/attendance/classes/:classId/subjects/:subjectId` | teacher of that pair | `{ date, entries: [{ studentId, status: present\|absent\|late }] }`; every enrolled student exactly once; upsert (201 new, 200 updated / unchanged); audited |
 | GET | `/api/attendance/classes/:classId/subjects/:subjectId/summary` | teacher of that pair | attendance % per student (+ present / late / absent counts, band) |
 | GET | `/api/attendance/me` | student | own attendance per subject + overall |
+| GET | `/api/attendance/me/history?subjectId=&month=YYYY-MM&date=YYYY-MM-DD` | student | own date-wise attendance `{ records: [{ date, subjectId, subjectName, status }], total, subjects, months }`, newest first; all filters optional (date wins over month); unknown parameters → 400; read-only |
 | GET | `/api/analytics/at-risk?classId&subjectId` | teacher | at-risk students in their own pairs, sorted by severity, with reasons; 403 for a section / pair they don't teach |
 | GET | `/api/analytics/me/subject-averages` | student | own average % per subject + band + class average |
 | GET | `/api/analytics/students/:id/subject-averages` | teacher of that student | only the subject(s) this teacher teaches the student, + attendance % |
@@ -294,6 +300,38 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | POST | `/api/study-plan/me/personalise` | student | optional AI version; 409 in demo mode; shares the AI hourly limit; 503 if OpenAI fails |
 | GET | `/api/students/me/report-card.pdf` | student | own report card (`application/pdf`) |
 | GET | `/api/students/:id/report-card.pdf` | that student, or a teacher of their class | teacher version = only the teacher's subject(s); 403 otherwise |
+| POST | `/api/auth/change-password` | signed in | `{ currentPassword, newPassword }` (8+ chars, a letter and a number); clears the one-time-password flag; rate limited |
+
+**Admin (student accounts only; teachers, sections and subjects are provisioned with the scripts)**
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/admin/classes` | admin | sections, for the "Add student" form and filter |
+| GET | `/api/admin/students?classId&status&q` | admin | student list with section and status; `q` searches name / email / roll number |
+| POST | `/api/admin/students` | admin | `{ name, email, rollNumber, classId }`; creates the account + enrolment; returns a **one-time password once** (409 if email / roll number exists) |
+| PATCH | `/api/admin/students/:id/status` | admin | `{ status: active\|disabled }`; disabling signs the student out at once; audited |
+| POST | `/api/admin/students/:id/reset-password` | admin | new one-time password (shown once); old password and sessions stop working; audited |
+
+**Milestone 9**
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/api/notifications?unread&page&limit` | signed in | my notifications (newest first) + `unreadCount`; for students it also tops up any missing deadline reminders |
+| POST | `/api/notifications/:id/read` | owner | 404 for someone else's notification |
+| POST | `/api/notifications/read-all` | signed in | marks all mine as read |
+| GET | `/api/announcements` | student / teacher | student: announcements for own classes; teacher: the ones they posted |
+| POST | `/api/announcements` | teacher of that pair | `{ classId, subjectId, title, body }`; notifies the class |
+| DELETE | `/api/announcements/:id` | teacher who posted it | |
+| GET | `/api/remedial/overview?classId&subjectId` | teacher of that pair | students below 40% grouped by topic + a suggested remedial assignment |
+| GET | `/api/remedial/progress?classId&subjectId` | teacher of that pair | remedial assignments with before / after topic % |
+| POST | `/api/remedial/assign` | teacher of that pair | `{ classId, subjectId, topicId, studentIds[], title, instructions, dueAt, maxMarks? }`; only the chosen enrolled students see it; no duplicates |
+| GET | `/api/remedial/me` | student | my remedial work, private to me |
+| GET | `/api/study-tasks?from&to` | student | my planner tasks (YYYY-MM-DD range), streak, minutes goal |
+| POST | `/api/study-tasks` | student | `{ title, subjectName, day, minutes, kind }` |
+| POST | `/api/study-tasks/generate` | student | "Plan my next 7 days" from my weakest topics |
+| PATCH / DELETE | `/api/study-tasks/:id` | owner | edit / tick done / delete |
+| GET / PATCH | `/api/me/profile` | signed in | phone, bio, notification switches, daily study minutes |
+| PUT | `/api/assignments/:id/submissions/:studentId/evaluate` | teacher of it | `{ marks?, feedback }`; marks ≤ the assignment's max marks; notifies the student; audited |
 
 ## Security notes
 - **Passwords:** bcrypt hashes (cost 12). The same error for unknown email or wrong password, and similar timing.
@@ -341,7 +379,7 @@ It prints a one-time password for `admin@demo.local`. Run it again any time to g
 ## Milestone 9: redesign and new features
 - **New look:** pastel theme (lavender, mint, sky blue, soft peach on white), soft "3D" buttons that press down, icons in the menu, stat tiles, progress bars, a login page with an illustration and Student / Teacher tabs. Brand name: **BMS PUBLIC SCHOOL** (change it in `client/src/config/brand.js` and `server/src/config/brand.js`).
 - **Remedial learning:** `/teacher/remedial` groups students below 40% by topic, suggests a remedial assignment, and the teacher edits and approves it for chosen students only (no duplicates). Students see it privately on `/student/remedial`, with before/after topic %.
-- **Notifications:** bell in the top bar with unread count; `/student/notifications`, `/teacher/notifications`. Sent for new assignments, deadlines within 48 h, marks updates, teacher feedback, announcements, remedial work and new submissions (teachers). Users can switch types off in Profile & settings.
+- **Notifications:** bell in the top bar with unread count (refreshes on every page change, every 60 s and after "mark as read"); `/student/notifications`, `/teacher/notifications`. Sent for new assignments, deadlines within 48 h, marks updates, teacher feedback, announcements, remedial work and new submissions (teachers). Users can switch types off in Profile & settings.
 - **Announcements:** teachers post to a class; students are notified.
 - **Assignments:** optional maximum marks; teachers give marks + written feedback; students see feedback, status tabs and a subject filter.
 - **Study planner:** daily tasks, weekly view, minutes goal, streak, and "Plan my next 7 days" from weak topics.
@@ -350,3 +388,22 @@ It prints a one-time password for `admin@demo.local`. Run it again any time to g
 - **Achievements:** badges worked out from real data (streaks, on-time work, strong subjects, attendance).
 - New API: `/api/notifications`, `/api/announcements`, `/api/remedial`, `/api/study-tasks`, `/api/me/profile`, `PUT /api/assignments/:id/submissions/:studentId/evaluate`.
 - New collections: `notifications`, `announcements`, `studytasks`. Existing records are untouched; new fields (e.g. `Assignment.kind`, `Submission.feedback`, `User.preferences`) have safe defaults, so no migration is needed.
+
+### Deadline reminders (final)
+- The server creates "Due soon" reminders by itself: a background sweep runs at start-up and then every `DEADLINE_SWEEP_MINUTES` (default 15, `0` = off) for every published assignment due in the next 48 hours, for each student in its audience (whole class, or only the chosen students for remedial work) who has not submitted.
+- Reminders are also created straight away when a teacher publishes work that is already due within 48 hours or moves a deadline into that window, and (as a safety net for free hosts that sleep) when a student loads notifications.
+- **No duplicates:** each reminder has the key `deadline:<assignmentId>`, and a unique `(user, key)` index in MongoDB guarantees one per student per assignment even if two sweeps run at once. Students who switched deadline notifications off get none.
+
+## Project status (final)
+**Completed:** every feature listed above, plus the final-milestone work: deprecated Mongoose options replaced (`returnDocument: 'after'`), every page lazy-loaded (first-load JavaScript down from 374 kB to 282 kB, 109 → 89 kB gzipped), reliable deadline reminders, tables that scroll sideways on phones (and can be scrolled with the keyboard), a colour-contrast fix, date-wise student Attendance History with subject / month / date filters, avatar initials and admin search-box polish, full API documentation, diagrams, report, viva Q&A and accessibility / security reviews (`docs/`).
+
+**Admin scope (final decision):** the admin page manages **student accounts only** (view, add, enable / disable, reset password). Teachers, sections, subjects and teaching assignments are created with the seed / course-data scripts (`server/scripts/`).
+
+**Optional features deliberately skipped:** file uploads for submissions (note + link only), CSV bulk import, cloud migration (AWS). The Render + Atlas deployment in `docs/deployment.md` is unchanged.
+
+**Known limitations:**
+- Demo / synthetic data only; one institution and one academic year.
+- Render's free plan sleeps when idle: the first request can take ~30–50 s, and the reminder sweep pauses while asleep (students still get reminders when they open the app).
+- The AI tutor needs your own `OPENAI_API_KEY`; without it, it runs in clearly labelled demo mode.
+- Notifications appear inside the app only (no email / SMS).
+- The Plus Jakarta Sans font loads from Google Fonts; offline it falls back to the system font.

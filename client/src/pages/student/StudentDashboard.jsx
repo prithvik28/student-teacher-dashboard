@@ -206,7 +206,7 @@ export default function StudentDashboard() {
             <Suspense fallback={<p role="status">Loading chart…</p>}>
               <SubjectAverageChart subjects={averages.data.subjects} label="Your average percentage in each subject, with the class average" />
             </Suspense>
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <caption className="visually-hidden">Your average and the class average per subject</caption>
                 <thead><tr><th scope="col">Subject</th><th scope="col">Your average</th><th scope="col">Class average</th></tr></thead>

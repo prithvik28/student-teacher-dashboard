@@ -3,7 +3,7 @@ import { Assignment, Submission, Enrollment, TeachingAssignment } from '../model
 import { teacherTeachesClassSubject } from '../services/accessService.js';
 import { studentStatus } from '../services/assignmentStatus.js';
 import { audit } from '../services/auditService.js';
-import { notifyUsers, assignmentAudience } from '../services/notificationService.js';
+import { notifyUsers, assignmentAudience, remindForAssignment } from '../services/notificationService.js';
 import { httpError } from '../utils/httpError.js';
 
 const invalid = (fields) => httpError(400, 'Some information is missing or invalid.', fields);
@@ -37,6 +37,7 @@ async function announceAssignment(a) {
     body: `Due ${new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(a.dueAt)} IST.`,
     link: `/student/assignments/${a._id}`,
   });
+  await remindForAssignment(a._id); // already due within 48 hours? remind straight away
 }
 
 // ---------- teacher ----------
@@ -131,6 +132,7 @@ export async function updateAssignment(req, res) {
   if (instructions !== undefined) a.instructions = instructions;
   await a.save();
   await audit(req.user.id, 'assignment.update', 'Assignment', a._id, before, summary(a));
+  if (a.status === 'published' && dueAt !== undefined) await remindForAssignment(a._id);
   res.json({ success: true, data: { assignment: a } });
 }
 

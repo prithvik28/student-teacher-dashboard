@@ -25,7 +25,7 @@ export default function RemedialPage() {
           <Card title="Practice from your teachers" icon="lifebuoy" tone="peach">
             {data.assignments.length === 0 && <EmptyState message="No remedial practice assigned right now." hint="If your teacher shares extra practice, it will appear here and in Assignments." />}
             {data.assignments.length > 0 && (
-              <div className="table-scroll">
+              <div className="table-scroll" tabIndex={0}>
                 <table className="table">
                   <thead><tr><th scope="col">Practice</th><th scope="col">Topic</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
                   <tbody>

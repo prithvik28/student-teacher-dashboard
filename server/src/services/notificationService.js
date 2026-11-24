@@ -33,28 +33,56 @@ export async function assignmentAudience(assignment) {
   return (await Enrollment.find({ class: assignment.class?._id || assignment.class }).select('student').lean()).map((e) => String(e.student));
 }
 
-// Deadline reminders are created when the student opens the app: one per assignment due in the next 48 hours
-// that they have not submitted yet. The key makes sure each reminder is only made once.
+// ---- Deadline reminders ----
+// One reminder per student per assignment (key "deadline:<assignmentId>"), for published work due in the next
+// 48 hours that the student has not submitted. The unique (user, key) index makes duplicates impossible, even when
+// the background sweep and a page load run at the same moment.
+export const DEADLINE_WINDOW_HOURS = 48;
+const istFormat = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+
+async function remindStudentsFor(assignment, studentIds) {
+  if (!studentIds.length) return 0;
+  const submitted = new Set((await Submission.find({ assignment: assignment._id, student: mongoose.trusted({ $in: studentIds }) }).select('student').lean()).map((s) => String(s.student)));
+  const pending = studentIds.filter((id) => !submitted.has(String(id)));
+  return notifyUsers(pending, {
+    type: 'deadline',
+    title: `Due soon: ${assignment.title}`.slice(0, 140),
+    body: `${assignment.subject?.name || 'Assignment'} is due ${istFormat.format(assignment.dueAt)} IST.`,
+    link: `/student/assignments/${assignment._id}`,
+    key: `deadline:${assignment._id}`,
+  });
+}
+
+const dueSoonFilter = (now) => ({
+  status: 'published',
+  dueAt: mongoose.trusted({ $gt: now, $lte: new Date(now.getTime() + DEADLINE_WINDOW_HOURS * 3600 * 1000) }),
+});
+
+// Background sweep (runs on a timer in server.js, see jobs/deadlineReminders.js): every published assignment due in
+// the next 48 hours, for every student in its audience. Returns how many reminders were created.
+export async function sweepDeadlineReminders(now = new Date()) {
+  const due = await Assignment.find(dueSoonFilter(now)).populate('subject', 'name').lean();
+  let created = 0;
+  for (const a of due) created += await remindStudentsFor(a, await assignmentAudience(a));
+  return created;
+}
+
+// Reminders for ONE assignment (called right after publishing or moving a deadline into the 48-hour window).
+export async function remindForAssignment(assignmentId, now = new Date()) {
+  const a = await Assignment.findOne({ _id: assignmentId, ...dueSoonFilter(now) }).populate('subject', 'name').lean();
+  if (!a) return 0;
+  return remindStudentsFor(a, await assignmentAudience(a));
+}
+
+// Safety net for one student (called when they load notifications), e.g. if the server was asleep on a free host.
 export async function ensureDeadlineReminders(studentId, now = new Date()) {
   const classIds = (await Enrollment.find({ student: studentId }).select('class').lean()).map((e) => e.class);
-  if (!classIds.length) return;
-  const soon = new Date(now.getTime() + 48 * 60 * 60 * 1000);
-  const due = await Assignment.find({
-    class: mongoose.trusted({ $in: classIds }),
-    status: 'published',
-    dueAt: mongoose.trusted({ $gt: now, $lte: soon }),
-  }).populate('subject', 'name').lean();
-  const visible = due.filter((a) => !a.targetStudents?.length || a.targetStudents.map(String).includes(String(studentId)));
-  if (!visible.length) return;
-  const submitted = new Set((await Submission.find({ student: studentId, assignment: mongoose.trusted({ $in: visible.map((a) => a._id) }) }).select('assignment').lean()).map((s) => String(s.assignment)));
-  for (const a of visible) {
-    if (submitted.has(String(a._id))) continue;
-    await notifyUsers([studentId], {
-      type: 'deadline',
-      title: `Due soon: ${a.title}`,
-      body: `${a.subject?.name || 'Assignment'} is due ${new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(a.dueAt)} IST.`,
-      link: `/student/assignments/${a._id}`,
-      key: `deadline:${a._id}`,
-    });
+  if (!classIds.length) return 0;
+  const due = await Assignment.find({ class: mongoose.trusted({ $in: classIds }), ...dueSoonFilter(now) }).populate('subject', 'name').lean();
+  let created = 0;
+  for (const a of due) {
+    if (a.targetStudents?.length && !a.targetStudents.map(String).includes(String(studentId))) continue;
+    created += await remindStudentsFor(a, [String(studentId)]);
   }
+  return created;
 }

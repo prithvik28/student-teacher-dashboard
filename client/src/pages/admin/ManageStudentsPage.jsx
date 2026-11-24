@@ -147,7 +147,7 @@ export default function ManageStudentsPage() {
             <option value="disabled">Disabled only</option>
           </select>
           <label className="visually-hidden" htmlFor="filter-q">Search students</label>
-          <input id="filter-q" className="input-small" placeholder="Name, email or roll no." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input id="filter-q" className="input-small input-search" type="search" placeholder="Name, email or roll no." value={search} onChange={(e) => setSearch(e.target.value)} />
           <button type="submit" className="btn btn--secondary btn--small">Search</button>
         </form>
 
@@ -158,7 +158,7 @@ export default function ManageStudentsPage() {
         {list.length > 0 && (
           <>
             <p className="muted small">{list.length} student{list.length === 1 ? '' : 's'}</p>
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <thead>
                   <tr><th scope="col">Roll no.</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Section</th><th scope="col">Status</th><th scope="col">Actions</th></tr>

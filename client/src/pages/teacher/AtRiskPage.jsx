@@ -37,7 +37,7 @@ export default function AtRiskPage() {
       {data && students.length === 0 && <EmptyState message="No students are at risk right now." hint="Based on marks, attendance and assignments." />}
       {students.length > 0 && (
         <Card title={`${students.length} student${students.length === 1 ? '' : 's'} to check on`}>
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr><th scope="col">Student</th><th scope="col">Section · Subject</th><th scope="col">Overall</th><th scope="col">Latest</th><th scope="col">Attendance</th><th scope="col">Reasons</th><th scope="col">Priority</th></tr>

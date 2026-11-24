@@ -130,7 +130,7 @@ export default function AssignmentDetail({ id, onBack, onChanged }) {
             {counts.submitted_late ? ` · ${counts.submitted_late} late` : ''}
             {counts.missed ? ` · ${counts.missed} missed` : ''}
           </p>
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0}>
           <table className="table">
             <thead><tr><th scope="col">Roll</th><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Note / link</th><th scope="col">Feedback</th></tr></thead>
             <tbody>

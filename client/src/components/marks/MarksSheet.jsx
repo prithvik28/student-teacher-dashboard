@@ -111,7 +111,7 @@ export default function MarksSheet({ assessmentId, onBack }) {
       <h2>{assessment.title} <span className="muted">· {formatDate(assessment.date)} · out of {assessment.totalMax}</span></h2>
       <p className="muted small">Leave a row blank to skip it. Tick Absent if the student did not sit the assessment (absent is not the same as 0).</p>
 
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table className="table marks-table">
           <thead>
             <tr>

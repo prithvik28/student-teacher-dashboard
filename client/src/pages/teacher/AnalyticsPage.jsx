@@ -32,48 +32,54 @@ export default function AnalyticsPage() {
         <>
           <Card title="Class average by topic">
             <TopicBarChart topics={data.topics} thresholds={data.thresholds} label={`Class average by topic for ${pair.className}, ${pair.subjectName}`} />
-            <table className="table">
-              <thead><tr><th scope="col">Topic</th><th scope="col">Class average</th><th scope="col">Assessments</th><th scope="col">Status</th></tr></thead>
-              <tbody>
-                {data.topics.map((t) => (
-                  <tr key={t.topicId}>
-                    <td>{t.name}</td><td><Score value={t.percentage} /></td><td>{t.assessmentCount}</td><td><CategoryBadge category={t.category} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll" tabIndex={0}>
+              <table className="table">
+                <thead><tr><th scope="col">Topic</th><th scope="col">Class average</th><th scope="col">Assessments</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  {data.topics.map((t) => (
+                    <tr key={t.topicId}>
+                      <td>{t.name}</td><td><Score value={t.percentage} /></td><td>{t.assessmentCount}</td><td><CategoryBadge category={t.category} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <ThresholdNote thresholds={data.thresholds} />
             <ScoreLegend />
           </Card>
 
           <Card title="Assessments">
-            <table className="table">
-              <thead><tr><th scope="col">Assessment</th><th scope="col">Date</th><th scope="col">Entered</th><th scope="col">Absent</th><th scope="col">Average</th></tr></thead>
-              <tbody>
-                {data.assessments.map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.title}</td><td>{formatDate(a.date)}</td><td>{a.entered}</td><td>{a.absent}</td><td><Score value={a.average} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll" tabIndex={0}>
+              <table className="table">
+                <thead><tr><th scope="col">Assessment</th><th scope="col">Date</th><th scope="col">Entered</th><th scope="col">Absent</th><th scope="col">Average</th></tr></thead>
+                <tbody>
+                  {data.assessments.map((a) => (
+                    <tr key={a.id}>
+                      <td>{a.title}</td><td>{formatDate(a.date)}</td><td>{a.entered}</td><td>{a.absent}</td><td><Score value={a.average} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Card>
 
           <Card title="Students">
-            <table className="table">
-              <thead><tr><th scope="col">Roll</th><th scope="col">Student</th><th scope="col">Overall</th><th scope="col">Topics needing support</th><th scope="col">Note</th></tr></thead>
-              <tbody>
-                {data.students.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.rollNumber}</td>
-                    <td><Link to={`/teacher/students/${s.id}`}>{s.name}</Link></td>
-                    <td><Score value={s.overall} /></td>
-                    <td>{s.supportTopics.length ? s.supportTopics.join(', ') : '—'}</td>
-                    <td>{s.mayBenefitFromSupport ? <span className="category category--remedial">May benefit from support</span> : ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll" tabIndex={0}>
+              <table className="table">
+                <thead><tr><th scope="col">Roll</th><th scope="col">Student</th><th scope="col">Overall</th><th scope="col">Topics needing support</th><th scope="col">Note</th></tr></thead>
+                <tbody>
+                  {data.students.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.rollNumber}</td>
+                      <td><Link to={`/teacher/students/${s.id}`}>{s.name}</Link></td>
+                      <td><Score value={s.overall} /></td>
+                      <td>{s.supportTopics.length ? s.supportTopics.join(', ') : '—'}</td>
+                      <td>{s.mayBenefitFromSupport ? <span className="category category--remedial">May benefit from support</span> : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p className="muted small">Flags are based on recorded marks across two or more assessments, never on a single score. They are a prompt for a conversation, not a judgement.</p>
           </Card>
         </>
