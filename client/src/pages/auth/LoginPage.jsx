@@ -13,6 +13,9 @@ const ROLES = {
   student: { label: 'Student', icon: 'cap', placeholder: 'yourname@school.edu', hint: 'See your marks, assignments, study plan and AI tutor.' },
   teacher: { label: 'Teacher', icon: 'users', placeholder: 'teacher@school.edu', hint: 'Enter marks, track classes and support every learner.' },
 };
+// Admin mode only changes the wording too. It is never sent to the server: the account's real role decides access.
+const ADMIN = { label: 'Admin', placeholder: 'admin@school.edu', hint: 'For school administrators. Sign in with your admin email and password to manage student accounts.' };
+const modeFor = (role) => (role === 'admin' ? ADMIN : ROLES[role]);
 const FEATURES = [['Topic-wise marks', 'tone-lav'], ['Remedial learning', 'tone-peach'], ['AI tutor', 'tone-sky'], ['Study planner', 'tone-mint']];
 
 export default function LoginPage() {
@@ -90,11 +93,21 @@ export default function LoginPage() {
               </button>
             ))}
           </div>
-          <p className="muted small" style={{ marginTop: 0 }}>{ROLES[role].hint}</p>
+          <button type="button" className="btn btn--secondary login__admin" aria-pressed={role === 'admin'} onClick={() => setRole('admin')}>
+            <Icon name="shield" /> Admin Login
+          </button>
+          {role === 'admin' ? (
+            <div className="login__admin-note" role="note" aria-label="Admin login">
+              <strong>Admin login</strong>
+              <p className="small">{ADMIN.hint} Access is given only if your account really is an administrator account.</p>
+            </div>
+          ) : (
+            <p className="muted small" style={{ marginTop: 0 }}>{ROLES[role].hint}</p>
+          )}
 
           <form onSubmit={handleSubmit} noValidate aria-busy={submitting} aria-describedby={serverError ? 'login-error' : undefined}>
             <TextField ref={emailRef} label="Email" name="email" type="email" autoComplete="username" inputMode="email"
-              placeholder={ROLES[role].placeholder} value={form.email} onChange={handleChange} error={errors.email} disabled={submitting} />
+              placeholder={modeFor(role).placeholder} value={form.email} onChange={handleChange} error={errors.email} disabled={submitting} />
 
             <div className="field">
               <label htmlFor={passwordId}>Password</label>
@@ -127,7 +140,7 @@ export default function LoginPage() {
 
             <button type="submit" className="btn btn--primary login__submit" disabled={submitting}>
               {submitting && <span className="spinner" aria-hidden="true" />}
-              {submitting ? 'Signing in…' : 'Sign in'}
+              {submitting ? 'Signing in…' : role === 'admin' ? 'Sign in as admin' : 'Sign in'}
             </button>
           </form>
 

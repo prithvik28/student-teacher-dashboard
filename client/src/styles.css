@@ -266,6 +266,10 @@ a.stat-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); c
 .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding: 0.3rem; background: var(--lav-50); border-radius: 14px; margin-bottom: var(--space-4); }
 .role-tabs button { font: inherit; font-weight: 700; padding: 0.55rem; border: none; border-radius: 11px; background: transparent; color: var(--color-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; transition: background 0.15s, color 0.15s; }
 .role-tabs button[aria-pressed='true'] { background: #fff; color: var(--lav-700); box-shadow: 0 2px 0 var(--lav-200), var(--shadow-sm); }
+.login__admin { width: 100%; justify-content: center; border-style: dashed; margin: -0.25rem 0 var(--space-3); }
+.login__admin[aria-pressed='true'] { border-style: solid; border-color: var(--lav-500); background: var(--lav-50); }
+.login__admin-note { background: var(--lav-50); border: 1px solid var(--lav-200); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; margin-bottom: var(--space-3); color: var(--color-text); }
+.login__admin-note p { margin: 0.2rem 0 0; }
 .login__submit { width: 100%; padding: 0.8rem 1rem; font-size: 1rem; margin-top: var(--space-2); }
 .login__footer { margin-top: var(--space-4); font-size: 0.85rem; text-align: center; }
 .password-input { display: flex; align-items: stretch; }
