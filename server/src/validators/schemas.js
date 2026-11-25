@@ -162,7 +162,6 @@ export const adminListStudentsQuerySchema = z.object({
 export const adminCreateStudentSchema = z
   .object({
     name: z.string().trim().min(2, 'Enter the full name.').max(100),
-    email: z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address.')),
     rollNumber: z.string().trim().toUpperCase().min(1, 'Enter a roll number.').max(30).regex(/^[A-Z0-9-]+$/, 'Use only letters, numbers and dashes.'),
     classId: objectId,
   })

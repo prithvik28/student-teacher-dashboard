@@ -7,9 +7,9 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { apiRequest } from '../../api/client.js';
 
-const EMPTY = { name: '', email: '', rollNumber: '', classId: '' };
+const EMPTY = { name: '', rollNumber: '', classId: '' };
 
-// Shows a one-time password ONCE, with a copy button. The admin passes it to the student privately.
+// Shows a new initial password ONCE, with a copy button. The admin passes it to the student privately.
 function TempPasswordNotice({ notice, onClose }) {
   const [copied, setCopied] = useState(false);
   if (!notice) return null;
@@ -17,14 +17,14 @@ function TempPasswordNotice({ notice, onClose }) {
     <Alert tone="success">
       <p><strong>{notice.title}</strong></p>
       <p>
-        One-time password for {notice.student.name} ({notice.student.email}):{' '}
+        Login ID for {notice.student.name}: <code data-testid="login-id">{notice.student.email}</code>. Initial password:{' '}
         <code className="temp-password" data-testid="temp-password">{notice.password}</code>{' '}
         <button type="button" className="btn btn--secondary btn--small"
           onClick={async () => { try { await navigator.clipboard.writeText(notice.password); setCopied(true); } catch { setCopied(false); } }}>
           {copied ? 'Copied' : 'Copy'}
         </button>
       </p>
-      <p className="small">It is shown only now. The student must choose their own password the first time they sign in.</p>
+      <p className="small">The password is shown only now. Give it to the student privately. They can keep it or change it later in Settings. The login ID is for signing in only; it is not a real mailbox.</p>
       <button type="button" className="btn btn--secondary btn--small" onClick={onClose}>Done</button>
     </Alert>
   );
@@ -57,14 +57,13 @@ export default function ManageStudentsPage() {
     setFormError('');
     const found = {};
     if (form.name.trim().length < 2) found.name = 'Enter the full name.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) found.email = 'Enter a valid email address.';
     if (!form.rollNumber.trim()) found.rollNumber = 'Enter a roll number.';
     if (!form.classId) found.classId = 'Choose a section.';
     setFormErrors(found);
     if (Object.keys(found).length) return;
     setBusy('create');
     try {
-      const data = await apiRequest('/admin/students', { method: 'POST', body: { ...form, name: form.name.trim(), email: form.email.trim(), rollNumber: form.rollNumber.trim() } });
+      const data = await apiRequest('/admin/students', { method: 'POST', body: { ...form, name: form.name.trim(), rollNumber: form.rollNumber.trim() } });
       setNotice({ title: 'Student added.', student: data.student, password: data.tempPassword });
       setForm(EMPTY);
       students.reload();
@@ -116,7 +115,6 @@ export default function ManageStudentsPage() {
       <Card title="Add a student">
         <form onSubmit={addStudent} noValidate aria-busy={busy === 'create'} className="admin-form">
           <TextField label="Full name" name="name" value={form.name} onChange={onFormChange} error={formErrors.name} />
-          <TextField label="Email" name="email" type="email" value={form.email} onChange={onFormChange} error={formErrors.email} />
           <TextField label="Roll number" name="rollNumber" placeholder="e.g. A44" value={form.rollNumber} onChange={onFormChange} error={formErrors.rollNumber} />
           <div className="field">
             <label htmlFor="new-student-class">Section</label>
@@ -126,6 +124,7 @@ export default function ManageStudentsPage() {
             </select>
             {formErrors.classId && <p className="field__error">{formErrors.classId}</p>}
           </div>
+          <p className="muted small">The student ID, login ID (e.g. rahulsharma256@bmspc.ac.in) and a random password are created automatically.</p>
           <div className="actions">
             <button type="submit" className="btn btn--primary" disabled={busy === 'create'}>{busy === 'create' ? 'Adding…' : 'Add student'}</button>
           </div>
@@ -147,7 +146,7 @@ export default function ManageStudentsPage() {
             <option value="disabled">Disabled only</option>
           </select>
           <label className="visually-hidden" htmlFor="filter-q">Search students</label>
-          <input id="filter-q" className="input-small input-search" type="search" placeholder="Name, email or roll no." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input id="filter-q" className="input-small input-search" type="search" placeholder="Name, login ID or roll no." value={search} onChange={(e) => setSearch(e.target.value)} />
           <button type="submit" className="btn btn--secondary btn--small">Search</button>
         </form>
 
@@ -161,11 +160,12 @@ export default function ManageStudentsPage() {
             <div className="table-scroll" tabIndex={0}>
               <table className="table">
                 <thead>
-                  <tr><th scope="col">Roll no.</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Section</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
+                  <tr><th scope="col">Student ID</th><th scope="col">Roll no.</th><th scope="col">Name</th><th scope="col">Login ID</th><th scope="col">Section</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
                 </thead>
                 <tbody>
                   {list.map((s) => (
                     <tr key={s.id} className={s.status === 'disabled' ? 'row--disabled' : undefined}>
+                      <td>{s.studentId}</td>
                       <td>{s.rollNumber}</td>
                       <td>{s.name}</td>
                       <td className="small">{s.email}</td>

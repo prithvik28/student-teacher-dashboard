@@ -118,26 +118,30 @@ npm run build
 
 ## Demo data (all FAKE, password = your `SEED_DEMO_PASSWORD`)
 
+> **Login IDs:** `@bmspc.ac.in` addresses are **login identifiers only**. The school has not confirmed ownership of that domain, nothing is ever emailed to them, and no mailbox should be assumed to exist. See [docs/accounts-and-login-ids.md](docs/accounts-and-login-ids.md).
+>
+> A local `seed:reset` gives every seeded account the one `SEED_DEMO_PASSWORD` (local/dev only; refused in production). The live database instead has a **unique random password per student and teacher** (one-time migration, Nov 2026).
+
 `npm run seed:reset` creates the course data from `server/scripts/courseData.js` (edit that file to change it):
 
 - **Subjects:** Maths, Physics, Chemistry, English, Computer Lab (4 topics each)
 - **Sections:** 2nd Year – Section A to F, 40–45 students each (255 students)
 - **Teachers** (each teaches one subject in 3 sections):
 
-| Key | Teacher | Subject | Email | Sections |
+| Key | Teacher | Subject | Login ID | Sections |
 |---|---|---|---|---|
-| t1 | Ananya Iyer | Maths | ananya.iyer@demo.local | A, C, E |
-| t6 | Karthik Rao | Maths | karthik.rao@demo.local | B, D, F |
-| t2 | Rahul Menon | Physics | rahul.menon@demo.local | B, C, E |
-| t7 | Divya Sharma | Physics | divya.sharma@demo.local | A, D, F |
-| t3 | Priya Kulkarni | Chemistry | priya.kulkarni@demo.local | A, C, F |
-| t8 | Naveen Gowda | Chemistry | naveen.gowda@demo.local | B, D, E |
-| t4 | Arjun Reddy | English | arjun.reddy@demo.local | B, D, F |
-| t9 | Lakshmi Nair | English | lakshmi.nair@demo.local | A, C, E |
-| t5 | Sneha Patil | Computer Lab | sneha.patil@demo.local | A, D, F |
-| t10 | Farhan Khan | Computer Lab | farhan.khan@demo.local | B, C, E |
+| t1 | Ananya Iyer | Maths | ananyaiyer@bmspc.ac.in | A, C, E |
+| t6 | Karthik Rao | Maths | karthikrao@bmspc.ac.in | B, D, F |
+| t2 | Rahul Menon | Physics | rahulmenon@bmspc.ac.in | B, C, E |
+| t7 | Divya Sharma | Physics | divyasharma@bmspc.ac.in | A, D, F |
+| t3 | Priya Kulkarni | Chemistry | priyakulkarni@bmspc.ac.in | A, C, F |
+| t8 | Naveen Gowda | Chemistry | naveengowda@bmspc.ac.in | B, D, E |
+| t4 | Arjun Reddy | English | arjunreddy@bmspc.ac.in | B, D, F |
+| t9 | Lakshmi Nair | English | lakshminair@bmspc.ac.in | A, C, E |
+| t5 | Sneha Patil | Computer Lab | snehapatil@bmspc.ac.in | A, D, F |
+| t10 | Farhan Khan | Computer Lab | farhankhan@bmspc.ac.in | B, C, E |
 
-- **Students:** `stu.<section><roll>@demo.local`, e.g. `stu.a01@demo.local` … `stu.a42@demo.local`, `stu.f43@demo.local`
+- **Students:** `firstname+lastname+studentID@bmspc.ac.in` with student IDs 001–255 (Section A roll order first, then B … F), e.g. `mihirjoshi001@bmspc.ac.in`
   (A 42, B 45, C 40, D 44, E 41, F 43 students)
 - **Fake marks:** 3 assessments per section × subject (Unit Test 1, Unit Test 2, Midterm)
 - **Fake assignments:** per section × subject, 2 closed (with on-time / late / missed submissions) and 1 published, due in 4–10 days
@@ -300,7 +304,7 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | POST | `/api/study-plan/me/personalise` | student | optional AI version; 409 in demo mode; shares the AI hourly limit; 503 if Gemini fails |
 | GET | `/api/students/me/report-card.pdf` | student | own report card (`application/pdf`) |
 | GET | `/api/students/:id/report-card.pdf` | that student, or a teacher of their class | teacher version = only the teacher's subject(s); 403 otherwise |
-| POST | `/api/auth/change-password` | signed in | `{ currentPassword, newPassword }` (8+ chars, a letter and a number); clears the one-time-password flag; rate limited |
+| POST | `/api/auth/change-password` | signed in | `{ currentPassword, newPassword }` (8+ chars, a letter and a number); voluntary (Settings → Change password); rate limited |
 
 **Admin (student accounts only; teachers, sections and subjects are provisioned with the scripts)**
 
@@ -308,9 +312,9 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 |---|---|---|---|
 | GET | `/api/admin/classes` | admin | sections, for the "Add student" form and filter |
 | GET | `/api/admin/students?classId&status&q` | admin | student list with section and status; `q` searches name / email / roll number |
-| POST | `/api/admin/students` | admin | `{ name, email, rollNumber, classId }`; creates the account + enrolment; returns a **one-time password once** (409 if email / roll number exists) |
+| POST | `/api/admin/students` | admin | `{ name, rollNumber, classId }`; the **server** assigns the next student ID and login ID, creates the account + enrolment, and returns a **random initial password once** (409 if the roll number exists) |
 | PATCH | `/api/admin/students/:id/status` | admin | `{ status: active\|disabled }`; disabling signs the student out at once; audited |
-| POST | `/api/admin/students/:id/reset-password` | admin | new one-time password (shown once); old password and sessions stop working; audited |
+| POST | `/api/admin/students/:id/reset-password` | admin | new random password (shown once to the admin); old password and sessions stop working; audited |
 
 **Milestone 9**
 
@@ -365,11 +369,11 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 **Admin sign-in:** the login page has a separate outlined **Admin Login** button below the Student / Teacher choice. It only switches the page to admin wording and instructions; it uses the same email + password sign-in, and the **server** decides the real role. A student or teacher who picks Admin Login still lands in their own area, and every `/api/admin/*` route returns 403 for non-admins.
 
 An **admin** can open **Manage students** to:
-- **Add a student** (name, email, roll number, section). The app creates a **one-time password** and shows it once.
+- **Add a student** (name, roll number, section). The server assigns the next **student ID** and **login ID** (e.g. `rahulsharma256@bmspc.ac.in`) and a **random initial password**, shown to the admin once.
 - **Disable / enable** a student. Disabled students cannot sign in and are signed out at once; their marks and attendance are kept.
-- **Reset a password**. The old password stops working, the student is signed out everywhere, and a new one-time password is shown once.
+- **Reset a password**. The old password stops working, the student is signed out everywhere, and a new random password is shown once.
 
-**Forced password change:** anyone signed in with a one-time password must choose their own password (8+ characters, a letter and a number) before any other page works. The server enforces this, not just the website. Everyone can also use **Change password** in the top bar.
+**Password changes:** students and teachers are **not** forced to change their initial password. Anyone can change it voluntarily (**Change password** in the top bar or Profile/Settings); the current password is required and the new one needs 8+ characters with a letter and a number. The forced-change mechanism (`mustChangePassword`) still exists in the server for the admin bootstrap only.
 
 **Create the first admin account** (works on Atlas too, using `MONGODB_URI` in `server/.env`). Set these in your private `server/.env` (never commit them), then run the script once from `server`:
 ```powershell

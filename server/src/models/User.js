@@ -18,6 +18,9 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['student', 'teacher', 'admin'], required: true },
     status: { type: String, enum: ['active', 'disabled'], default: 'active' },
     rollNumber: { type: String, trim: true, maxlength: 30 },
+    // Students only: permanent school-wide number (1, 2, 3 ...). Part of the login ID
+    // (e.g. rahulsharma001@bmspc.ac.in). Never changes, never reused. Given out by the server.
+    studentId: { type: Number, min: 1 },
     isDemo: { type: Boolean, default: false }, // true for synthetic seed accounts
     // true = the user must choose a new password before they can use the app
     // (set for new accounts and after an admin resets a password)
@@ -38,6 +41,9 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }, // adds createdAt and updatedAt automatically
 );
+
+// Unique only where it exists (teachers and admins have no studentId).
+userSchema.index({ studentId: 1 }, { unique: true, partialFilterExpression: { studentId: { $type: 'number' } } });
 
 // Whenever a user is turned into JSON (sent to the browser), strip private fields.
 userSchema.set('toJSON', {

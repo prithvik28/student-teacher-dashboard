@@ -3,7 +3,8 @@
 // Every name, email and mark here is INVENTED. *.demo.local addresses cannot receive mail.
 // (The small dataset in demoData.js is still used by the automated tests.)
 import bcrypt from 'bcryptjs';
-import { User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, Assignment, Submission, AttendanceRecord } from '../src/models/index.js';
+import { studentEmail, teacherEmailCandidate } from '../src/services/accountIdentity.js';
+import { Counter, User, ClassGroup, Subject, Enrollment, TeachingAssignment, Assessment, AssessmentResult, Assignment, Submission, AttendanceRecord } from '../src/models/index.js';
 
 // ---- The arrangement (edit here to change it) --------------------------------------------
 export const SUBJECTS = [
@@ -83,7 +84,7 @@ export async function createCourseData({ password, rounds = 12 }) {
   // One admin account (same demo password) for the admin page.
   await User.create({ name: 'Admin (demo)', email: 'admin@demo.local', role: 'admin', passwordHash, isDemo: true });
 
-  const teacherDocs = await User.insertMany(TEACHERS.map((t) => ({ name: t.name, email: t.email, role: 'teacher', passwordHash, isDemo: true })));
+  const teacherDocs = await User.insertMany(TEACHERS.map((t) => ({ name: t.name, email: teacherEmailCandidate(t.name), role: 'teacher', passwordHash, isDemo: true })));
   const teacherByKey = Object.fromEntries(TEACHERS.map((t, i) => [t.key, teacherDocs[i]]));
 
   // Check the arrangement: each section must have exactly one teacher per subject.
@@ -101,10 +102,12 @@ export async function createCourseData({ password, rounds = 12 }) {
       do name = `${pick(FIRST)} ${pick(LAST)}`; while (usedNames.has(name));
       usedNames.add(name);
       const roll = `${sec.key}${String(n).padStart(2, '0')}`;
-      studentRows.push({ sec: sec.key, doc: { name, email: `stu.${roll.toLowerCase()}@demo.local`, role: 'student', rollNumber: roll, passwordHash, isDemo: true } });
+      const studentId = studentRows.length + 1; // school-wide, sections A..F in order, then roll number
+      studentRows.push({ sec: sec.key, doc: { name, email: studentEmail(name, studentId), studentId, role: 'student', rollNumber: roll, passwordHash, isDemo: true } });
     }
   }
   const studentDocs = await User.insertMany(studentRows.map((r) => r.doc));
+  await Counter.updateOne({ _id: 'studentId' }, { $max: { seq: studentRows.length } }, { upsert: true });
   const studentsBySection = {};
   studentRows.forEach((r, i) => (studentsBySection[r.sec] ||= []).push(studentDocs[i]));
   await Enrollment.insertMany(studentRows.map((r, i) => ({ student: studentDocs[i]._id, class: sectionByKey[r.sec]._id })));
