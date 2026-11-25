@@ -8,7 +8,7 @@ const aiQuestionSchema = new mongoose.Schema(
     subject: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject' },
     question: { type: String, required: true, maxlength: 1000 }, // stored AFTER personal details are removed
     answer: { type: String, required: true, maxlength: 10000 },
-    mode: { type: String, enum: ['openai', 'demo'], required: true },
+    mode: { type: String, enum: ['openai','gemini', 'demo'], required: true },
     createdAt: { type: Date, default: Date.now, expires: 60 * 60 * 24 * 90 }, // MongoDB TTL index: auto-delete after 90 days
   },
 );

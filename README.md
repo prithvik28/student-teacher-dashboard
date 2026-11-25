@@ -1,6 +1,6 @@
 # BMS PUBLIC SCHOOL – learning & progress portal
 
-A full-stack MERN web application for schools and colleges. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (OpenAI, via the backend only).
+A full-stack MERN web application for schools and colleges. Teachers record subject-wise and topic-wise marks. Students see their own performance, trends and assignments, and can ask an AI doubt assistant (Google Gemini, via the backend only).
 
 > **Status: Final (Milestone 9 complete, 23 Nov 2026).** All planned features work and are tested: sign-in and permissions, topic-wise marks, analytics with charts, assignments with feedback, the AI doubt assistant / tutor, attendance, at-risk alerts, study plan and planner, remedial learning, notifications (with automatic deadline reminders), announcements, PDF report cards, profile & settings, and the admin page for student accounts. See "Project status" at the end. Deployment guide: `docs/deployment.md`.
 > Uses **synthetic (fake) demo data only**. No real student records.
@@ -43,7 +43,7 @@ A full-stack MERN web application for schools and colleges. Teachers record subj
 - **Vitest, Supertest, mongodb-memory-server, React Testing Library**: tests
 - **Recharts**: charts
 - **pdfkit**: report card PDFs (server)
-- OpenAI API (optional, AI assistant; called from the server only)
+- Google Gemini API (optional, AI assistant; called from the server only)
 
 ## Project structure
 ```
@@ -158,11 +158,11 @@ See **docs/deployment.md**: GitHub (code) → MongoDB Atlas free cluster (databa
 
 ## AI doubt assistant
 - Students only: **Menu → AI doubt assistant**. Pick a subject (optional), type a question (5–1000 characters), click **Ask**.
-- **Demo mode** (default): `OPENAI_API_KEY` empty → sample answers, no cost, no internet call.
-- **Real AI**: put your own key in `server/.env` as `OPENAI_API_KEY=...`, restart `npm run dev`. The key stays on the server; the browser never sees it. Never paste it in chat, screenshots or GitHub. If OpenAI says the model isn't found, change `OPENAI_MODEL`.
-- Safety: a system prompt keeps it academic, step by step, and it explains methods instead of handing over graded answers. Emails and phone numbers are removed before anything is sent or saved. Only the question and subject name go to OpenAI — never marks, names or other student records.
+- **Demo mode** (default): `GEMINI_API_KEY` empty → sample answers, no cost, no internet call.
+- **Real AI**: put your own key in `server/.env` as `GEMINI_API_KEY=...`, restart `npm run dev`. The key stays on the server; the browser never sees it. Never paste it in chat, screenshots or GitHub. If Gemini says the model isn't found, change `GEMINI_MODEL`. `GEMINI_TIMEOUT_MS` sets the timeout (default 20000).
+- Safety: a system prompt keeps it academic, step by step, and it explains methods instead of handing over graded answers. Emails and phone numbers are removed before anything is sent or saved. Only the question and subject name go to Gemini (Personal mode also adds a name-free summary of the student's topic levels), never names or other student records.
 - Answers are shown as plain text (never as HTML), with an "AI can be wrong" notice.
-- Limits: `AI_QUESTIONS_PER_HOUR` per student (default 20), 20-second timeout, ~700-token answers. OpenAI failures show a friendly message.
+- Limits: `AI_QUESTIONS_PER_HOUR` per student (default 20), 20-second timeout, ~700-token answers. Gemini failures show a friendly message.
 - History: each student sees only their own last 20 questions, can **Clear my history**, and MongoDB deletes records automatically after 90 days.
 
 ## Attendance
@@ -188,7 +188,7 @@ Severity points: low marks 3, low attendance 3, falling trend 2, missed assignme
 ## Study plan (students)
 - **Menu → Study plan**: for each subject, the 2 topics with the lowest topic % (same calculation as "How topic analytics work"), each with a one-line focus and **3 practice suggestions**.
 - Suggestions come from a template map keyed by topic name in `server/src/config/studyPlanTemplates.js` (all 20 course topics from `courseData.js` are covered; unknown topics get a generic plan). No AI key is needed.
-- **Personalise with AI** (only shown when `OPENAI_API_KEY` is set): reuses the AI assistant's system prompt, redaction, timeout and the per-student hourly limit. Only subject and topic **names** are sent, never marks, percentages or the student's name.
+- **Personalise with AI** (only shown when `GEMINI_API_KEY` is set): reuses the AI assistant's system prompt, redaction, timeout and the per-student hourly limit. Only subject and topic **names** are sent, never marks, percentages or the student's name.
 
 ## Report card (PDF)
 - Students: **Download report card (PDF)** on the dashboard or My marks → `GET /api/students/me/report-card.pdf`.
@@ -239,7 +239,7 @@ AssessmentResult { assessment, student, class, subject, absent, topicScores: [{t
 AuditLog { actor, action, entityType, entityId, before, after, createdAt }
 Assignment { class, subject, createdBy, title, instructions, dueAt, status: draft|published|closed, publishedAt, closedAt }
 Submission { assignment, student, note, link, submittedAt }
-AiQuestion { student, subject?, question (redacted), answer, mode: openai|demo, createdAt (TTL 90 days) }
+AiQuestion { student, subject?, question (redacted), answer, mode: gemini|demo, createdAt (TTL 90 days) }
 AttendanceRecord { class, subject, teacher, date (day, midnight UTC), entries: [{ student, status: present|absent|late }] }
 ```
 | Collection | Purpose | Key rules |
@@ -285,8 +285,8 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | GET | `/api/assignments/mine` | student | published + closed work in own classes, own status only |
 | GET | `/api/assignments/mine/:id` | enrolled student | drafts return 404 |
 | PUT | `/api/assignments/mine/:id/submission` | enrolled student | `{ note, link }`; 409 if closed |
-| GET | `/api/assistant/options` | student | `{ mode: demo|openai, subjects }` |
-| POST | `/api/assistant/ask` | student | `{ question, subjectId? }`; per-student hourly limit; 503 if OpenAI fails |
+| GET | `/api/assistant/options` | student | `{ mode: demo|gemini, subjects }` |
+| POST | `/api/assistant/ask` | student | `{ question, subjectId? }`; per-student hourly limit; 503 if Gemini fails |
 | GET / DELETE | `/api/assistant/history` | student | own last 20 / clear own history |
 | GET | `/api/attendance/classes/:classId/subjects/:subjectId?date=YYYY-MM-DD` | teacher of that pair | the day's register (default today); unsaved days return everyone as `present`; 400 for future / invalid dates |
 | PUT | `/api/attendance/classes/:classId/subjects/:subjectId` | teacher of that pair | `{ date, entries: [{ studentId, status: present\|absent\|late }] }`; every enrolled student exactly once; upsert (201 new, 200 updated / unchanged); audited |
@@ -297,7 +297,7 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 | GET | `/api/analytics/me/subject-averages` | student | own average % per subject + band + class average |
 | GET | `/api/analytics/students/:id/subject-averages` | teacher of that student | only the subject(s) this teacher teaches the student, + attendance % |
 | GET | `/api/study-plan/me` | student | own weakest topics per subject with 3 suggestions each; `aiAvailable` |
-| POST | `/api/study-plan/me/personalise` | student | optional AI version; 409 in demo mode; shares the AI hourly limit; 503 if OpenAI fails |
+| POST | `/api/study-plan/me/personalise` | student | optional AI version; 409 in demo mode; shares the AI hourly limit; 503 if Gemini fails |
 | GET | `/api/students/me/report-card.pdf` | student | own report card (`application/pdf`) |
 | GET | `/api/students/:id/report-card.pdf` | that student, or a teacher of their class | teacher version = only the teacher's subject(s); 403 otherwise |
 | POST | `/api/auth/change-password` | signed in | `{ currentPassword, newPassword }` (8+ chars, a letter and a number); clears the one-time-password flag; rate limited |
@@ -362,6 +362,8 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 
 ## Admin page (M8b)
 
+**Admin sign-in:** the login page has a separate outlined **Admin Login** button below the Student / Teacher choice. It only switches the page to admin wording and instructions; it uses the same email + password sign-in, and the **server** decides the real role. A student or teacher who picks Admin Login still lands in their own area, and every `/api/admin/*` route returns 403 for non-admins.
+
 An **admin** can open **Manage students** to:
 - **Add a student** (name, email, roll number, section). The app creates a **one-time password** and shows it once.
 - **Disable / enable** a student. Disabled students cannot sign in and are signed out at once; their marks and attendance are kept.
@@ -369,11 +371,20 @@ An **admin** can open **Manage students** to:
 
 **Forced password change:** anyone signed in with a one-time password must choose their own password (8+ characters, a letter and a number) before any other page works. The server enforces this, not just the website. Everyone can also use **Change password** in the top bar.
 
-**Create the admin account** (works on Atlas too, using `MONGODB_URI` in `server/.env`):
+**Create the first admin account** (works on Atlas too, using `MONGODB_URI` in `server/.env`). Set these in your private `server/.env` (never commit them), then run the script once from `server`:
 ```powershell
+# server/.env
+# ADMIN_BOOTSTRAP_EMAIL=you@yourschool.example
+# ADMIN_BOOTSTRAP_NAME=School Admin        (optional)
+# ADMIN_BOOTSTRAP_PASSWORD=<your own password, 24+ characters>
 npm run create-admin
 ```
-It prints a one-time password for `admin@demo.local`. Run it again any time to get a new one. A fresh `npm run seed:reset` also creates `admin@demo.local` with the demo password.
+- If any admin account already exists, it changes nothing.
+- It refuses an email that already belongs to another account.
+- The new admin must change the password at first sign-in.
+- Remove `ADMIN_BOOTSTRAP_PASSWORD` from `.env` after it succeeds.
+
+For local demos, `npm run seed:reset` also creates `admin@demo.local` with the demo password (seeding is refused in production).
 
 
 ## Milestone 9: redesign and new features
@@ -383,7 +394,7 @@ It prints a one-time password for `admin@demo.local`. Run it again any time to g
 - **Announcements:** teachers post to a class; students are notified.
 - **Assignments:** optional maximum marks; teachers give marks + written feedback; students see feedback, status tabs and a subject filter.
 - **Study planner:** daily tasks, weekly view, minutes goal, streak, and "Plan my next 7 days" from weak topics.
-- **AI tutor:** General mode and Personal mode (adds a name-free summary of the student's own topic levels). Without `OPENAI_API_KEY` it stays in clearly labelled demo mode.
+- **AI tutor:** General mode and Personal mode (adds a name-free summary of the student's own topic levels). Without `GEMINI_API_KEY` it stays in clearly labelled demo mode.
 - **Profile & settings:** phone, short bio, notification switches, daily study goal, password.
 - **Achievements:** badges worked out from real data (streaks, on-time work, strong subjects, attendance).
 - New API: `/api/notifications`, `/api/announcements`, `/api/remedial`, `/api/study-tasks`, `/api/me/profile`, `PUT /api/assignments/:id/submissions/:studentId/evaluate`.
@@ -404,6 +415,6 @@ It prints a one-time password for `admin@demo.local`. Run it again any time to g
 **Known limitations:**
 - Demo / synthetic data only; one institution and one academic year.
 - Render's free plan sleeps when idle: the first request can take ~30–50 s, and the reminder sweep pauses while asleep (students still get reminders when they open the app).
-- The AI tutor needs your own `OPENAI_API_KEY`; without it, it runs in clearly labelled demo mode.
+- The AI tutor needs your own `GEMINI_API_KEY`; without it, it runs in clearly labelled demo mode.
 - Notifications appear inside the app only (no email / SMS).
 - The Plus Jakarta Sans font loads from Google Fonts; offline it falls back to the system font.

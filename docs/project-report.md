@@ -9,7 +9,7 @@ date: "November 2026"
 **Guide:** [TO FILL] · **Department / Institution:** [TO FILL]
 
 # Abstract
-BMS PUBLIC SCHOOL is a full-stack web portal that connects teachers and students around academic progress. Teachers record topic-wise marks, attendance and assignments; the system turns these into analytics, at-risk alerts, remedial work, study plans and PDF report cards. Students see only their own data and can ask an AI doubt assistant that runs through the server. The system is built with MongoDB, Express, React and Node.js, enforces every permission on the server, and is covered by 265 automated tests. It runs on synthetic data only.
+BMS PUBLIC SCHOOL is a full-stack web portal that connects teachers and students around academic progress. Teachers record topic-wise marks, attendance and assignments; the system turns these into analytics, at-risk alerts, remedial work, study plans and PDF report cards. Students see only their own data and can ask an AI doubt assistant that runs through the server. The system is built with MongoDB, Express, React and Node.js, enforces every permission on the server, and is covered by 268 automated tests. It runs on synthetic data only.
 
 # 1. Introduction
 ## 1.1 Problem
@@ -31,7 +31,7 @@ Single institution, single academic year; roles: student, teacher, admin (studen
 |---|---|
 | Student | Sign in; dashboard; marks by subject/topic with trend; attendance % and date-wise attendance history with filters; assignments (submit note/link, see feedback); study plan and planner; remedial work; AI tutor; announcements; notifications; profile; report card PDF |
 | Teacher | Dashboard; create assessments and enter topic marks; class analytics; assignments (draft → publish → close, evaluate); attendance registers; at-risk list; student detail + report card; remedial learning; announcements; notifications |
-| Admin | View, add, enable/disable students; reset student passwords (one-time password) |
+| Admin | Separate Admin Login button on the sign-in page (wording only; the server checks the real role). View, add, enable/disable students; reset student passwords (one-time password) |
 
 ## 2.2 Non-functional
 Security (OWASP Top 10), accessibility (WCAG 2.1 AA), responsive layout (phone to desktop), performance on a free host, maintainability (layered code, tests), privacy (synthetic data, AI data minimisation).
@@ -59,7 +59,7 @@ React Router with role-protected layouts; each page is lazy-loaded; a `useApi` h
 
 # 4. Implementation
 ## 4.1 Technology stack
-MongoDB + Mongoose 9, Express 5, React 19 + Vite 8 + React Router, Node.js 22; bcryptjs, jsonwebtoken, zod, helmet, express-rate-limit; Recharts; pdfkit; OpenAI API (optional). Tests: Vitest, Supertest, mongodb-memory-server, React Testing Library.
+MongoDB + Mongoose 9, Express 5, React 19 + Vite 8 + React Router, Node.js 22; bcryptjs, jsonwebtoken, zod, helmet, express-rate-limit; Recharts; pdfkit; Google Gemini API (optional). Tests: Vitest, Supertest, mongodb-memory-server, React Testing Library.
 
 ## 4.2 Key algorithms
 - **Topic %** = Σ obtained ÷ Σ max × 100 across assessments; absences skipped; a level is assigned only after 2+ assessments.
@@ -92,7 +92,7 @@ Server-side authorisation on every route; bcrypt hashes; httpOnly SameSite cooki
 | Suite | Files | Tests | Result |
 |---|---|---|---|
 | Server (API, permissions, calculations, PDF, reminders, attendance history) | 17 | 200 | All pass |
-| Client (pages, forms, navigation) | 10 | 65 | All pass |
+| Client (pages, forms, navigation) | 11 | 68 | All pass |
 | Production build (Vite) | – | – | Succeeds |
 | Click-through, production build, seeded data | 22 signed-in pages × desktop + phone | – | No console errors, no failed API calls |
 | Accessibility (axe-core, WCAG 2.1 AA) | 23 pages | – | 0 violations after fixes |
@@ -119,7 +119,7 @@ Captured from the production build with synthetic demo data (full set in `docs/s
 ![Phone view – Attendance History](screenshots/10-mobile-attendance-history.png)
 
 # 8. Limitations and future work
-**Limitations:** synthetic data only; one institution and year; submissions are note/link only; no CSV import; in-app notifications only; Render's free tier sleeps (slow first request, reminder sweep pauses while asleep); the AI tutor needs an OpenAI key; in-memory rate limits.
+**Limitations:** synthetic data only; one institution and year; submissions are note/link only; no CSV import; in-app notifications only; Render's free tier sleeps (slow first request, reminder sweep pauses while asleep); the AI tutor needs a Gemini API key; in-memory rate limits.
 **Future work:** file uploads with scanning, CSV import, email/SMS notifications, multi-year records, self-hosted font and stricter CSP, shared rate-limit store, full manual screen-reader testing.
 
 # 9. Conclusion
@@ -131,4 +131,4 @@ The project meets its objectives: teachers get topic-level insight and early war
 3. React 19 and React Router documentation – react.dev, reactrouter.com
 4. OWASP Top 10 (2021) and ASVS – owasp.org
 5. W3C Web Content Accessibility Guidelines (WCAG) 2.1 – w3.org/TR/WCAG21
-6. OpenAI API documentation – platform.openai.com/docs
+6. Google Gemini API documentation – ai.google.dev

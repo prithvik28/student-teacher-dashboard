@@ -1,46 +1,68 @@
-// Creates the admin account (or gives an existing admin a new one-time password).
-//   npm run create-admin
-//   npm run create-admin -- --email principal@college.edu --name "Dr. Rao"
-// It prints a ONE-TIME password. Sign in with it, and the app makes you choose your own password.
-// Works against whatever database MONGODB_URI in server/.env points to (local or Atlas).
-import bcrypt from 'bcryptjs';
+
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+
 import { env } from '../src/config/env.js';
 import { connectDB } from '../src/config/db.js';
 import { User } from '../src/models/index.js';
-import { generateTempPassword } from '../src/services/passwordService.js';
-
-const arg = (name, fallback) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i > -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-};
 
 async function main() {
-  if (!env.mongoUri) throw new Error('MONGODB_URI is missing in server/.env.');
-  const email = arg('email', 'admin@demo.local').trim().toLowerCase();
-  const name = arg('name', 'Admin');
+  if (!env.mongoUri) {
+    throw new Error('MONGODB_URI is missing.');
+  }
+
   await connectDB(env.mongoUri);
 
-  const tempPassword = generateTempPassword();
-  const passwordHash = await bcrypt.hash(tempPassword, env.bcryptRounds);
-  const existing = await User.findOne({ email });
+  // Never reset or overwrite an existing Admin account.
+  const existingAdmin = await User.findOne({ role: 'admin' }).select('_id');
 
-  if (existing && existing.role !== 'admin') throw new Error(`${email} already belongs to a ${existing.role}. Use a different --email.`);
-  if (existing) {
-    existing.set({ passwordHash, mustChangePassword: true, status: 'active', passwordChangedAt: new Date() });
-    await existing.save();
-    console.log(`Admin ${email} already existed: it has a NEW one-time password.`);
-  } else {
-    await User.create({ name, email, role: 'admin', passwordHash, mustChangePassword: true });
-    console.log(`Admin account created: ${email}`);
+  if (existingAdmin) {
+    console.log('An Admin account already exists. No changes made.');
+    return;
   }
-  console.log(`One-time password: ${tempPassword}`);
-  console.log('Sign in with it now. The app will ask you to choose your own password. Do not share or screenshot it.');
+
+  const email = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+  const name = process.env.ADMIN_BOOTSTRAP_NAME?.trim() || 'School Admin';
+  const password = process.env.ADMIN_BOOTSTRAP_PASSWORD;
+
+  if (!email || !password) {
+    throw new Error(
+      'ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD are required.'
+    );
+  }
+
+  if (password.length < 24) {
+    throw new Error('Bootstrap password must contain at least 24 characters.');
+  }
+
+  const existingUser = await User.findOne({ email }).select('_id');
+
+  if (existingUser) {
+    throw new Error(
+      'This email already belongs to an account. Choose another email.'
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(password, env.bcryptRounds);
+
+  await User.create({
+    name,
+    email,
+    role: 'admin',
+    status: 'active',
+    passwordHash,
+    mustChangePassword: true,
+  });
+
+  console.log(`Admin account created successfully for ${email}.`);
+  console.log('The Admin must change the password at first login.');
 }
 
 main()
-  .catch((err) => {
-    console.error('Could not create the admin:', err.message);
+  .catch((error) => {
+    console.error('Admin bootstrap failed:', error.message);
     process.exitCode = 1;
   })
-  .finally(() => mongoose.disconnect());
+  .finally(async () => {
+    await mongoose.disconnect();
+  });

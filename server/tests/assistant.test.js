@@ -7,12 +7,12 @@ import { startTestDb, stopTestDb, signIn } from './helpers.js';
 const app = createApp();
 let mongo;
 let data;
-const realFetch = globalThis.fetch;
+
 const users = {};
 
 beforeAll(async () => {
   process.env.AI_QUESTIONS_PER_HOUR = '5';
-  delete process.env.OPENAI_API_KEY;
+  process.env.GEMINI_API_KEY = '';
   ({ mongo, data } = await startTestDb());
   // Sign in once per account (the login rate limit would block repeated sign-ins).
   for (const n of [1, 2, 3, 4, 5]) users[`s${n}`] = await signIn(app, `student${n}@demo.local`);
@@ -20,20 +20,31 @@ beforeAll(async () => {
 });
 afterAll(() => stopTestDb(mongo));
 afterEach(() => {
-  delete process.env.OPENAI_API_KEY;
+  process.env.GEMINI_API_KEY = '';
   vi.restoreAllMocks();
 });
 
 const ask = (who, body) => who.agent.post('/api/assistant/ask').set('X-CSRF-Token', who.csrf).send(body);
 
 // Fake OpenAI: only calls to api.openai.com are intercepted; supertest still uses the real network.
-function fakeOpenAI(status, body) {
+// Fake Gemini: never allows a real external API request.
+function fakeGemini(status, body) {
   const calls = [];
+
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opts) => {
-    if (!String(url).startsWith('https://api.openai.com')) return realFetch(url, opts);
+    if (!String(url).startsWith('https://generativelanguage.googleapis.com/')) {
+      throw new Error(`Unexpected external request blocked: ${url}`);
+    }
+
     calls.push({ url, opts, body: JSON.parse(opts.body) });
-    return { ok: status < 400, status, json: async () => body };
+
+    return {
+      ok: status < 400,
+      status,
+      json: async () => body,
+    };
   });
+
   return calls;
 }
 
@@ -47,18 +58,25 @@ describe('redactPersonalInfo', () => {
   });
 });
 
+
 describe('AI assistant', () => {
   it('options: demo mode and only my subjects', async () => {
     const s1 = users.s1;
     const res = await s1.agent.get('/api/assistant/options');
+
     expect(res.body.data.mode).toBe('demo');
     expect(res.body.data.subjects.map((s) => s.name).sort()).toEqual(['Mathematics', 'Physics']);
   });
 
-  it('demo mode answers without calling OpenAI and saves history', async () => {
-    const calls = fakeOpenAI(200, {});
+  it('demo mode answers without calling Gemini and saves history', async () => {
+    const calls = fakeGemini(200, {});
     const s1 = users.s1;
-    const res = await ask(s1, { question: 'What is a derivative?', subjectId: String(data.maths._id) });
+
+    const res = await ask(s1, {
+      question: 'What is a derivative?',
+      subjectId: String(data.maths._id),
+    });
+
     expect(res.status).toBe(200);
     expect(res.body.data.mode).toBe('demo');
     expect(res.body.data.answer).toMatch(/DEMO MODE/);
@@ -66,32 +84,62 @@ describe('AI assistant', () => {
     expect(await AiQuestion.countDocuments({ student: data.s1._id })).toBe(1);
   });
 
-  it('openai mode: sends only the redacted question + subject, never the key to the browser', async () => {
-    process.env.OPENAI_API_KEY = 'sk-test-not-real';
-    const calls = fakeOpenAI(200, { choices: [{ message: { content: 'A derivative measures rate of change.' } }] });
+  it('Gemini mode: sends only the redacted question + subject, never the key to the browser', async () => {
+    process.env.GEMINI_API_KEY = 'test-gemini-key-not-real';
+
+    const calls = fakeGemini(200, {
+      candidates: [
+        {
+          content: {
+            parts: [{ text: 'A derivative measures rate of change.' }],
+          },
+        },
+      ],
+    });
+
     const s2 = users.s2;
-    const res = await ask(s2, { question: 'I am diya@demo.local, explain limits', subjectId: String(data.maths._id) });
+
+    const res = await ask(s2, {
+      question: 'I am diya@demo.local, explain limits',
+      subjectId: String(data.maths._id),
+    });
+
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ mode: 'openai', answer: 'A derivative measures rate of change.', redacted: true });
-    expect(JSON.stringify(res.body)).not.toContain('sk-test');
+    expect(res.body.data).toMatchObject({
+      mode: 'gemini',
+      answer: 'A derivative measures rate of change.',
+      redacted: true,
+    });
+
+    expect(JSON.stringify(res.body)).not.toContain('test-gemini-key-not-real');
     expect(calls).toHaveLength(1);
-    expect(calls[0].opts.headers.Authorization).toBe('Bearer sk-test-not-real');
-    const userMsg = calls[0].body.messages.find((m) => m.role === 'user').content;
-    expect(userMsg).toContain('Subject: Mathematics');
-    expect(userMsg).toContain('[email removed]');
-    expect(userMsg).not.toContain('diya@demo.local');
-    expect(calls[0].body.messages[0].role).toBe('system');
+    expect(calls[0].opts.headers['x-goog-api-key']).toBe('test-gemini-key-not-real');
+
+    const prompt = calls[0].body.contents[0].parts[0].text;
+
+    expect(prompt).toContain('Subject: Mathematics');
+    expect(prompt).toContain('[email removed]');
+    expect(prompt).not.toContain('diya@demo.local');
   });
 
-  it('OpenAI errors become a friendly 503 and nothing is saved', async () => {
-    process.env.OPENAI_API_KEY = 'sk-test-not-real';
-    fakeOpenAI(429, { error: { code: 'rate_limit_exceeded' } });
+  it('Gemini errors become a friendly 503 and nothing is saved', async () => {
+    process.env.GEMINI_API_KEY = 'test-gemini-key-not-real';
+
+    fakeGemini(429, {
+      error: { message: 'Quota exceeded' },
+    });
+
     vi.spyOn(console, 'error').mockImplementation(() => {});
+
     const s3 = users.s3;
     const before = await AiQuestion.countDocuments();
-    const res = await ask(s3, { question: 'Explain Newton second law' });
+
+    const res = await ask(s3, {
+      question: 'Explain Newton second law',
+    });
+
     expect(res.status).toBe(503);
-    expect(res.body.error.message).toMatch(/busy/);
+    expect(res.body.error.message).toMatch(/limit|busy/i);
     expect(await AiQuestion.countDocuments()).toBe(before);
   });
 

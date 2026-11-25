@@ -11,10 +11,10 @@ let s1;
 let s3;
 let maths;
 let physics;
-const realFetch = globalThis.fetch;
+
 
 beforeAll(async () => {
-  delete process.env.OPENAI_API_KEY;
+  process.env.GEMINI_API_KEY = '';
   ({ mongo, data } = await startTestDb());
   s1 = await signIn(app, 'student1@demo.local');
   s3 = await signIn(app, 'student3@demo.local');
@@ -23,7 +23,7 @@ beforeAll(async () => {
 });
 afterAll(() => stopTestDb(mongo));
 afterEach(() => {
-  delete process.env.OPENAI_API_KEY;
+  process.env.GEMINI_API_KEY = '';
   vi.restoreAllMocks();
 });
 
@@ -75,23 +75,51 @@ describe('POST /api/study-plan/me/personalise', () => {
     expect(res.status).toBe(403);
   });
 
-  it('with a key: sends only subject + topic names (no marks, no name) through aiService', async () => {
-    process.env.OPENAI_API_KEY = 'sk-test-not-real';
-    const calls = [];
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opts) => {
-      if (!String(url).startsWith('https://api.openai.com')) return realFetch(url, opts);
-      calls.push(JSON.parse(opts.body));
-      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Day 1: Derivatives practice.' } }] }) };
+  it('with a Gemini key: sends only subject + topic names (no marks, no name) through aiService', async () => {
+  process.env.GEMINI_API_KEY = 'test-gemini-key-not-real';
+
+  const calls = [];
+
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opts) => {
+    if (!String(url).includes('generativelanguage.googleapis.com')) {
+      throw new Error('Unexpected external API request in test');
+    }
+
+    calls.push({
+      body: JSON.parse(opts.body),
+      headers: opts.headers,
     });
-    const res = await post(s3);
-    expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ answer: 'Day 1: Derivatives practice.', mode: 'openai' });
-    expect(calls).toHaveLength(1);
-    const sent = calls[0].messages.find((m) => m.role === 'user').content;
-    expect(sent).toContain('Mathematics: Derivatives');
-    expect(sent).not.toMatch(/Kabir|%|\d+\.\d/);
-    expect(calls[0].messages[0].role).toBe('system');
+
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [{ text: 'Day 1: Derivatives practice.' }],
+            },
+          },
+        ],
+      }),
+    };
   });
+
+  const res = await post(s3);
+
+  expect(res.status).toBe(200);
+  expect(res.body.data).toEqual({
+    answer: 'Day 1: Derivatives practice.',
+    mode: 'gemini',
+  });
+
+  expect(calls).toHaveLength(1);
+  expect(calls[0].headers['x-goog-api-key']).toBe('test-gemini-key-not-real');
+
+  const prompt = calls[0].body.contents[0].parts[0].text;
+
+  expect(prompt).toContain('Mathematics: Derivatives');
+  expect(prompt).not.toMatch(/Kabir|%|\d+\.\d/);
 });
 
 describe('subject averages (chart data)', () => {
@@ -117,4 +145,4 @@ describe('subject averages (chart data)', () => {
     expect((await physics.agent.get(`/api/analytics/students/${data.s4._id}/subject-averages`)).status).toBe(403);
     expect((await s1.agent.get(`/api/analytics/students/${data.s1._id}/subject-averages`)).status).toBe(403); // teacher route
   });
-});
+});})

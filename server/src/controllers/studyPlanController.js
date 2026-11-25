@@ -9,16 +9,16 @@ export async function myStudyPlan(req, res) {
   const subjects = await studentSubjects(req.user.id);
   res.json({
     success: true,
-    data: { subjects: buildStudyPlan(subjects), bands: scoreBands, aiAvailable: getAiConfig().mode === 'openai', generatedAt: new Date() },
+    data: { subjects: buildStudyPlan(subjects), bands: scoreBands, aiAvailable: getAiConfig().mode === 'gemini', generatedAt: new Date() },
   });
 }
 
-// POST /api/study-plan/me/personalise: optional "Personalise with AI" (only when a real OpenAI key is set).
+// POST /api/study-plan/me/personalise: optional "Personalise with AI" (only when a real Gemini key is set).
 // Reuses aiService: same system prompt, redaction, timeout and the per-student hourly AI limit.
 // Only subject and topic NAMES are sent, never marks, percentages or the student's name.
 export async function personalise(req, res) {
-  if (getAiConfig().mode !== 'openai') {
-    throw httpError(409, 'AI personalisation is turned off (no OpenAI key on the server). Your study plan above still works.');
+  if (getAiConfig().mode !== 'gemini') {
+    throw httpError(409, 'AI personalisation is turned off (no Gemini key on the server). Your study plan above still works.');
   }
   const plan = buildStudyPlan(await studentSubjects(req.user.id));
   const focus = plan.filter((s) => s.topics.length).map((s) => `${s.subjectName}: ${s.topics.map((t) => t.name).join(', ')}`);
