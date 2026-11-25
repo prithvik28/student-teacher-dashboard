@@ -362,6 +362,8 @@ All responses: `{ success: true, data: ... }` or `{ success: false, error: { mes
 
 ## Admin page (M8b)
 
+**Admin sign-in:** the login page has a separate outlined **Admin Login** button below the Student / Teacher choice. It only switches the page to admin wording and instructions; it uses the same email + password sign-in, and the **server** decides the real role. A student or teacher who picks Admin Login still lands in their own area, and every `/api/admin/*` route returns 403 for non-admins.
+
 An **admin** can open **Manage students** to:
 - **Add a student** (name, email, roll number, section). The app creates a **one-time password** and shows it once.
 - **Disable / enable** a student. Disabled students cannot sign in and are signed out at once; their marks and attendance are kept.

@@ -74,7 +74,7 @@ Short, honest answers you can say in your own words. File names point to where e
 
 ## F. Testing and quality
 31. **How did you test?**
-    Vitest + Supertest + mongodb-memory-server for the API (200 tests), Vitest + React Testing Library for the UI (65 tests), plus a production-build click-through with Playwright and an axe-core accessibility scan.
+    Vitest + Supertest + mongodb-memory-server for the API (200 tests), Vitest + React Testing Library for the UI (68 tests), plus a production-build click-through with Playwright and an axe-core accessibility scan.
 32. **Why an in-memory MongoDB for tests?**
     Each run starts from the same known data, needs no installed database, and never touches real data.
 33. **What did the accessibility review find?**

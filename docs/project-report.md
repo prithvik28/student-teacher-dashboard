@@ -9,7 +9,7 @@ date: "November 2026"
 **Guide:** [TO FILL] · **Department / Institution:** [TO FILL]
 
 # Abstract
-BMS PUBLIC SCHOOL is a full-stack web portal that connects teachers and students around academic progress. Teachers record topic-wise marks, attendance and assignments; the system turns these into analytics, at-risk alerts, remedial work, study plans and PDF report cards. Students see only their own data and can ask an AI doubt assistant that runs through the server. The system is built with MongoDB, Express, React and Node.js, enforces every permission on the server, and is covered by 265 automated tests. It runs on synthetic data only.
+BMS PUBLIC SCHOOL is a full-stack web portal that connects teachers and students around academic progress. Teachers record topic-wise marks, attendance and assignments; the system turns these into analytics, at-risk alerts, remedial work, study plans and PDF report cards. Students see only their own data and can ask an AI doubt assistant that runs through the server. The system is built with MongoDB, Express, React and Node.js, enforces every permission on the server, and is covered by 268 automated tests. It runs on synthetic data only.
 
 # 1. Introduction
 ## 1.1 Problem
@@ -31,7 +31,7 @@ Single institution, single academic year; roles: student, teacher, admin (studen
 |---|---|
 | Student | Sign in; dashboard; marks by subject/topic with trend; attendance % and date-wise attendance history with filters; assignments (submit note/link, see feedback); study plan and planner; remedial work; AI tutor; announcements; notifications; profile; report card PDF |
 | Teacher | Dashboard; create assessments and enter topic marks; class analytics; assignments (draft → publish → close, evaluate); attendance registers; at-risk list; student detail + report card; remedial learning; announcements; notifications |
-| Admin | View, add, enable/disable students; reset student passwords (one-time password) |
+| Admin | Separate Admin Login button on the sign-in page (wording only; the server checks the real role). View, add, enable/disable students; reset student passwords (one-time password) |
 
 ## 2.2 Non-functional
 Security (OWASP Top 10), accessibility (WCAG 2.1 AA), responsive layout (phone to desktop), performance on a free host, maintainability (layered code, tests), privacy (synthetic data, AI data minimisation).
@@ -92,7 +92,7 @@ Server-side authorisation on every route; bcrypt hashes; httpOnly SameSite cooki
 | Suite | Files | Tests | Result |
 |---|---|---|---|
 | Server (API, permissions, calculations, PDF, reminders, attendance history) | 17 | 200 | All pass |
-| Client (pages, forms, navigation) | 10 | 65 | All pass |
+| Client (pages, forms, navigation) | 11 | 68 | All pass |
 | Production build (Vite) | – | – | Succeeds |
 | Click-through, production build, seeded data | 22 signed-in pages × desktop + phone | – | No console errors, no failed API calls |
 | Accessibility (axe-core, WCAG 2.1 AA) | 23 pages | – | 0 violations after fixes |
