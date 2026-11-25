@@ -15,7 +15,7 @@ flowchart LR
     JOB["Deadline reminder job<br/>(every 15 min)"]
   end
   DB[("MongoDB Atlas<br/>Mongoose 9")]
-  AI["OpenAI API<br/>(optional, server only)"]
+  AI["Google Gemini API<br/>(optional, server only)"]
 
   SPA -- "HTTPS, cookies + X-CSRF-Token" --> API
   SPA -- "HTML / JS / CSS" --> STATIC

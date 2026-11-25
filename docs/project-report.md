@@ -59,7 +59,7 @@ React Router with role-protected layouts; each page is lazy-loaded; a `useApi` h
 
 # 4. Implementation
 ## 4.1 Technology stack
-MongoDB + Mongoose 9, Express 5, React 19 + Vite 8 + React Router, Node.js 22; bcryptjs, jsonwebtoken, zod, helmet, express-rate-limit; Recharts; pdfkit; OpenAI API (optional). Tests: Vitest, Supertest, mongodb-memory-server, React Testing Library.
+MongoDB + Mongoose 9, Express 5, React 19 + Vite 8 + React Router, Node.js 22; bcryptjs, jsonwebtoken, zod, helmet, express-rate-limit; Recharts; pdfkit; Google Gemini API (optional). Tests: Vitest, Supertest, mongodb-memory-server, React Testing Library.
 
 ## 4.2 Key algorithms
 - **Topic %** = Σ obtained ÷ Σ max × 100 across assessments; absences skipped; a level is assigned only after 2+ assessments.
@@ -119,7 +119,7 @@ Captured from the production build with synthetic demo data (full set in `docs/s
 ![Phone view – Attendance History](screenshots/10-mobile-attendance-history.png)
 
 # 8. Limitations and future work
-**Limitations:** synthetic data only; one institution and year; submissions are note/link only; no CSV import; in-app notifications only; Render's free tier sleeps (slow first request, reminder sweep pauses while asleep); the AI tutor needs an OpenAI key; in-memory rate limits.
+**Limitations:** synthetic data only; one institution and year; submissions are note/link only; no CSV import; in-app notifications only; Render's free tier sleeps (slow first request, reminder sweep pauses while asleep); the AI tutor needs a Gemini API key; in-memory rate limits.
 **Future work:** file uploads with scanning, CSV import, email/SMS notifications, multi-year records, self-hosted font and stricter CSP, shared rate-limit store, full manual screen-reader testing.
 
 # 9. Conclusion
@@ -131,4 +131,4 @@ The project meets its objectives: teachers get topic-level insight and early war
 3. React 19 and React Router documentation – react.dev, reactrouter.com
 4. OWASP Top 10 (2021) and ASVS – owasp.org
 5. W3C Web Content Accessibility Guidelines (WCAG) 2.1 – w3.org/TR/WCAG21
-6. OpenAI API documentation – platform.openai.com/docs
+6. Google Gemini API documentation – ai.google.dev

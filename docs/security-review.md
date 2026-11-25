@@ -32,9 +32,9 @@ Scope: the Express API, the React client, the seed/admin scripts and the Render 
 | S3 | helmet's default CSP allows `'unsafe-inline'` and any `https:` source for **styles** (needed by the Google Fonts stylesheet and Recharts inline styles). Scripts remain `'self'` only, so this does not allow script injection. | Low (accepted) | Documented. Self-hosting the font would allow a stricter `style-src`. |
 | S4 | Rate-limit counters are kept in memory. They reset on restart and are not shared between several server instances. | Low for one Render instance | Documented; a shared store (e.g. Redis) would be needed if the app is scaled out. |
 | S5 | No email-based password reset; only the admin can reset a student's password, and teacher passwords are reset with the scripts. | Info (design choice) | Documented. |
-| S6 | The admin account's one-time password is printed in the terminal by `npm run create-admin`. | Info | Expected for a provisioning script; change it at first sign-in (enforced). Never paste it into chat or commit it. |
+| S6 | The first admin is created by `npm run create-admin` from `ADMIN_BOOTSTRAP_*` values in the private `.env`; it never overwrites an existing admin. | Info | Password must be 24+ characters and changed at first sign-in (enforced). Remove it from `.env` afterwards; never commit it. |
 
 No high or critical issues were found.
 
 ## Before any real use
-Get written permission from the institution before storing real student data; use a strong unique `JWT_SECRET` and Atlas user password; restrict Atlas network access; keep `npm audit` clean; rotate the OpenAI key if it is ever exposed.
+Get written permission from the institution before storing real student data; use a strong unique `JWT_SECRET` and Atlas user password; restrict Atlas network access; keep `npm audit` clean; rotate the Gemini key if it is ever exposed.

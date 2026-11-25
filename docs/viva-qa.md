@@ -49,8 +49,8 @@ Short, honest answers you can say in your own words. File names point to where e
     zod `.strict()` validation plus Mongoose `sanitizeFilter`, which rejects `$` operators in user input.
 20. **What happens when an admin disables a student?**
     The user is reloaded from the database on every request, so the next request fails at once; marks are kept.
-21. **Is the OpenAI key safe?**
-    It stays in `server/.env` on the server only; the browser never sees it. Only the question and subject name are sent, with emails and phone numbers removed.
+21. **Is the Gemini API key safe?**
+    It stays in `server/.env` on the server only; the browser never sees it, and it is sent to Google in a request header. Only the question and subject name are sent, with emails and phone numbers removed.
 
 ## E. Features and calculations
 22. **How is topic percentage calculated?**

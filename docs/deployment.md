@@ -63,7 +63,7 @@ The database is a free MongoDB Atlas cluster. Everything uses FAKE demo data onl
    | `MONGODB_URI` | the Atlas string from B4 |
    | `JWT_SECRET` | a NEW random value: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
    | `CLIENT_ORIGIN` | your Render address, e.g. `https://student-teacher-dashboard.onrender.com` (fill in after the first deploy, then redeploy) |
-   | `OPENAI_API_KEY` | leave out for demo mode, or your key (only here, never in GitHub) |
+   | `GEMINI_API_KEY` | leave out for demo mode, or your key (only here, never in GitHub). Optional: `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS` |
    Render sets `PORT` itself. Don't add `SEED_DEMO_PASSWORD` (seeding is refused in production on purpose).
 5. **Create Web Service**. Wait for "Your service is live". Open the address and sign in with a demo account + the password from C3.
 6. Health check: open `https://YOUR-ADDRESS/api/health` → `"database":"connected"`.
