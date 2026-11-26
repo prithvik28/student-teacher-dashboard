@@ -10,8 +10,8 @@ import Icon from '../../components/ui/Icon.jsx';
 import { BRAND } from '../../config/brand.js';
 
 const ROLES = {
-  student: { label: 'Student', icon: 'cap', placeholder: 'yourname@school.edu', hint: 'See your marks, assignments, study plan and AI tutor.' },
-  teacher: { label: 'Teacher', icon: 'users', placeholder: 'teacher@school.edu', hint: 'Enter marks, track classes and support every learner.' },
+  student: { label: 'Student', icon: 'cap', placeholder: 'e.g. rahulsharma001@bmspc.ac.in', hint: 'See your marks, assignments, study plan and AI tutor.' },
+  teacher: { label: 'Teacher', icon: 'users', placeholder: 'e.g. anithasharma@bmspc.ac.in', hint: 'Enter marks, track classes and support every learner.' },
 };
 // Admin mode only changes the wording too. It is never sent to the server: the account's real role decides access.
 const ADMIN = { label: 'Admin', placeholder: 'admin@school.edu', hint: 'For school administrators. Sign in with your admin email and password to manage student accounts.' };

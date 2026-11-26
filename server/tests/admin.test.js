@@ -45,42 +45,61 @@ describe('admin permissions', () => {
   });
 });
 
-describe('add student + forced password change on first login', () => {
+describe('add student: server-generated login ID, random password, no forced change', () => {
   let temp;
-  it('creates a student with a one-time password and enrolls them', async () => {
-    const res = await post(admin, '/api/admin/students', { name: 'New Student', email: 'New.Student@demo.local', rollNumber: 'a99', classId: String(classA._id) });
-    expect(res.status).toBe(201);
+  let email;
+  it('creates a student with the next student ID, a school login ID and a random password', async () => {
+    const res = await post(admin, '/api/admin/students', { name: 'New Student', rollNumber: 'a99', classId: String(classA._id) });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
     temp = res.body.data.tempPassword;
-    expect(temp).toMatch(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/);
-    expect(res.body.data.student).toMatchObject({ email: 'new.student@demo.local', rollNumber: 'A99', mustChangePassword: true, status: 'active' });
-    const user = await User.findOne({ email: 'new.student@demo.local' });
+    expect(temp).toHaveLength(14);
+    expect(/[a-z]/.test(temp) && /[A-Z]/.test(temp) && /\d/.test(temp) && /[^A-Za-z0-9]/.test(temp)).toBe(true);
+    email = res.body.data.student.email;
+    expect(email).toMatch(/^newstudent\d{3,}@bmspc\.ac\.in$/);
+    expect(res.body.data.student).toMatchObject({ rollNumber: 'A99', mustChangePassword: false, status: 'active' });
+    expect(email).toBe(`newstudent${res.body.data.student.studentId}@bmspc.ac.in`);
+    const user = await User.findOne({ email });
+    expect(user.studentId).toBe(Number(res.body.data.student.studentId));
     expect(await Enrollment.exists({ student: user._id, class: classA._id })).toBeTruthy();
-    expect(await AuditLog.exists({ action: 'admin.student_create', entityId: user._id })).toBeTruthy();
     const log = await AuditLog.findOne({ action: 'admin.student_create', entityId: user._id }).lean();
+    expect(log).toBeTruthy();
     expect(JSON.stringify(log)).not.toContain(temp);
+    const stored = await User.findById(user._id).select('+passwordHash').lean();
+    expect(stored.passwordHash).toMatch(/^\$2[aby]\$/); // bcrypt hash, never the plain password
+    expect(stored.passwordHash).not.toContain(temp);
   });
 
-  it('rejects duplicate email / roll number and bad input', async () => {
-    const dupEmail = await post(admin, '/api/admin/students', { name: 'X Y', email: 'student1@demo.local', rollNumber: 'Z01', classId: String(classA._id) });
-    expect(dupEmail.status).toBe(409);
-    expect(dupEmail.body.error.fields.email).toBeTruthy();
-    const dupRoll = await post(admin, '/api/admin/students', { name: 'X Y', email: 'xy@demo.local', rollNumber: 'A01', classId: String(classA._id) });
+  it('rejects a duplicate roll number, an email field and bad input', async () => {
+    const dupRoll = await post(admin, '/api/admin/students', { name: 'X Y', rollNumber: 'A01', classId: String(classA._id) });
     expect(dupRoll.status).toBe(409);
     expect(dupRoll.body.error.fields.rollNumber).toBeTruthy();
-    const bad = await post(admin, '/api/admin/students', { name: '', email: 'nope', rollNumber: '', classId: 'x' });
+    const withEmail = await post(admin, '/api/admin/students', { name: 'X Y', email: 'xy@demo.local', rollNumber: 'Z01', classId: String(classA._id) });
+    expect(withEmail.status).toBe(400); // the login ID is never chosen by the browser
+    const bad = await post(admin, '/api/admin/students', { name: '', rollNumber: '', classId: 'x' });
     expect(bad.status).toBe(400);
+    const noLetters = await post(admin, '/api/admin/students', { name: '12 34', rollNumber: 'Z02', classId: String(classA._id) });
+    expect(noLetters.status).toBe(400);
   });
 
-  it('new student can sign in but must change the password before anything else', async () => {
-    const s = await signIn(app, 'new.student@demo.local', temp);
-    expect(s.res.status).toBe(200);
-    expect(s.res.body.data.user.mustChangePassword).toBe(true);
-    const me = await s.agent.get('/api/auth/me');
-    expect(me.status).toBe(200);
-    const blocked = await s.agent.get('/api/me/classes');
-    expect(blocked.status).toBe(403);
-    expect(blocked.body.error.code).toBe('PASSWORD_CHANGE_REQUIRED');
+  it('two students with the same name get different IDs and login IDs; simultaneous adds never collide', async () => {
+    const results = await Promise.all(['Z10', 'Z11', 'Z12', 'Z13', 'Z14'].map((roll) => post(admin, '/api/admin/students', { name: 'Same Name', rollNumber: roll, classId: String(classA._id) })));
+    expect(results.every((r) => r.status === 201)).toBe(true);
+    const ids = results.map((r) => r.body.data.student.studentId);
+    const emails = results.map((r) => r.body.data.student.email);
+    expect(new Set(ids).size).toBe(5);
+    expect(new Set(emails).size).toBe(5);
+    expect(new Set(results.map((r) => r.body.data.tempPassword)).size).toBe(5);
+  });
 
+  it('new student signs in and can use the app straight away (no forced change)', async () => {
+    const s = await signIn(app, email, temp);
+    expect(s.res.status).toBe(200);
+    expect(s.res.body.data.user.mustChangePassword).toBe(false);
+    expect((await s.agent.get('/api/me/classes')).status).toBe(200);
+  });
+
+  it('voluntary password change needs the right current password and a valid new one', async () => {
+    const s = await signIn(app, email, temp);
     const weak = await post(s, '/api/auth/change-password', { currentPassword: temp, newPassword: 'short' });
     expect(weak.status).toBe(400);
     const same = await post(s, '/api/auth/change-password', { currentPassword: temp, newPassword: temp });
@@ -92,11 +111,10 @@ describe('add student + forced password change on first login', () => {
     const ok = await post(s, '/api/auth/change-password', { currentPassword: temp, newPassword: 'MyNewPass123' });
     expect(ok.status).toBe(200);
     expect(ok.body.data.user.mustChangePassword).toBe(false);
-    expect((await s.agent.get('/api/auth/me')).status).toBe(200);
     expect((await s.agent.get('/api/me/classes')).status).toBe(200);
 
-    expect((await signIn(app, 'new.student@demo.local', temp)).res.status).toBe(401);
-    expect((await signIn(app, 'new.student@demo.local', 'MyNewPass123')).res.status).toBe(200);
+    expect((await signIn(app, email, temp)).res.status).toBe(401);
+    expect((await signIn(app, email, 'MyNewPass123')).res.status).toBe(200);
   });
 });
 
@@ -121,7 +139,7 @@ describe('disable / enable and reset password', () => {
     expect((await post(admin, `/api/admin/students/${teacher._id}/reset-password`)).status).toBe(404);
   });
 
-  it('reset gives a one-time password, signs old sessions out, and forces a change', async () => {
+  it('reset gives a new random password, signs old sessions out, and does not force a change', async () => {
     const s = await signIn(app, 'student3@demo.local');
     expect((await s.agent.get('/api/auth/me')).status).toBe(200);
     await new Promise((r) => setTimeout(r, 1100)); // sessions are compared to the second
@@ -129,13 +147,14 @@ describe('disable / enable and reset password', () => {
     const res = await post(admin, `/api/admin/students/${user._id}/reset-password`);
     expect(res.status).toBe(200);
     const temp = res.body.data.tempPassword;
-    expect(res.body.data.student.mustChangePassword).toBe(true);
+    expect(temp).toHaveLength(14);
+    expect(res.body.data.student.mustChangePassword).toBe(false);
 
     expect((await s.agent.get('/api/auth/me')).status).toBe(401); // old session is gone
     expect((await signIn(app, 'student3@demo.local', DEMO_PASSWORD)).res.status).toBe(401); // old password is gone
     const fresh = await signIn(app, 'student3@demo.local', temp);
     expect(fresh.res.status).toBe(200);
-    expect(fresh.res.body.data.user.mustChangePassword).toBe(true);
-    expect((await fresh.agent.get('/api/me/classes')).status).toBe(403);
+    expect(fresh.res.body.data.user.mustChangePassword).toBe(false);
+    expect((await fresh.agent.get('/api/me/classes')).status).toBe(200);
   });
 });

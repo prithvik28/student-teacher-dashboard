@@ -31,7 +31,7 @@ Single institution, single academic year; roles: student, teacher, admin (studen
 |---|---|
 | Student | Sign in; dashboard; marks by subject/topic with trend; attendance % and date-wise attendance history with filters; assignments (submit note/link, see feedback); study plan and planner; remedial work; AI tutor; announcements; notifications; profile; report card PDF |
 | Teacher | Dashboard; create assessments and enter topic marks; class analytics; assignments (draft → publish → close, evaluate); attendance registers; at-risk list; student detail + report card; remedial learning; announcements; notifications |
-| Admin | Separate Admin Login button on the sign-in page (wording only; the server checks the real role). View, add, enable/disable students; reset student passwords (one-time password) |
+| Admin | Separate Admin Login button on the sign-in page (wording only; the server checks the real role). View, add, enable/disable students; reset student passwords (random password shown once). Server-generated student IDs and login IDs (`rahulsharma001@bmspc.ac.in`; login IDs only, not mailboxes) |
 
 ## 2.2 Non-functional
 Security (OWASP Top 10), accessibility (WCAG 2.1 AA), responsive layout (phone to desktop), performance on a free host, maintainability (layered code, tests), privacy (synthetic data, AI data minimisation).

@@ -9,6 +9,7 @@ import { connectDB } from '../src/config/db.js';
 import { User } from '../src/models/index.js';
 import { DEMO_COLLECTIONS } from './demoData.js';
 import { createCourseData, TEACHERS, SUBJECTS } from './courseData.js';
+import { teacherEmailCandidate } from '../src/services/accountIdentity.js';
 
 const reset = process.argv.includes('--reset');
 
@@ -35,8 +36,8 @@ async function main() {
   console.log(`  ${c.assessments} assessments (${c.results} marks), ${c.assignments} assignments (${c.submissions} submissions)`);
   console.log(`  ${c.attendanceRegisters} attendance registers (${c.attendanceDays} class days per section × subject, ${c.lowAttendanceStudents} students with low attendance)`);
   console.log('  Teacher logins:');
-  for (const t of TEACHERS) console.log(`    ${t.key.padEnd(4)} ${t.name.padEnd(16)} ${SUBJECTS.find((s) => s.key === t.subject).name.padEnd(13)} ${t.email}`);
-  console.log('  Student logins: stu.a01@demo.local ... stu.f43@demo.local (section letter + roll number)');
+  for (const t of TEACHERS) console.log(`    ${t.key.padEnd(4)} ${t.name.padEnd(16)} ${SUBJECTS.find((s) => s.key === t.subject).name.padEnd(13)} ${teacherEmailCandidate(t.name)}`);
+  console.log('  Student logins: firstname+lastname+studentID@bmspc.ac.in (IDs 001-255, sections A-F in roll order; login IDs only, not mailboxes)');
   console.log('  Admin login: admin@demo.local');
   console.log('  Password for all: the SEED_DEMO_PASSWORD value in server/.env');
   console.log(`Done in ${((Date.now() - started) / 1000).toFixed(1)} s.`);

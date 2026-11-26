@@ -13,3 +13,4 @@ export { AttendanceRecord } from './AttendanceRecord.js';
 export { Notification } from './Notification.js';
 export { Announcement } from './Announcement.js';
 export { StudyTask } from './StudyTask.js';
+export { Counter } from './Counter.js';

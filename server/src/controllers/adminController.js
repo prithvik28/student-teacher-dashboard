@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { User, ClassGroup, Enrollment } from '../models/index.js';
 import { audit } from '../services/auditService.js';
-import { generateTempPassword } from '../services/passwordService.js';
+import { generateInitialPassword } from '../services/passwordService.js';
+import { allocateStudentId, studentEmail, formatStudentId } from '../services/accountIdentity.js';
 import { httpError } from '../utils/httpError.js';
 import { env } from '../config/env.js';
 
@@ -14,6 +15,7 @@ function studentRow(user, cls) {
     id: String(user._id),
     name: user.name,
     email: user.email,
+    studentId: user.studentId ? formatStudentId(user.studentId) : '',
     rollNumber: user.rollNumber || '',
     status: user.status,
     mustChangePassword: Boolean(user.mustChangePassword),
@@ -56,23 +58,33 @@ export async function listStudents(req, res) {
   res.json({ success: true, data: { students: users.map((u) => studentRow(u, classOf[String(u._id)])) } });
 }
 
-// POST /api/admin/students { name, email, rollNumber, classId }
-// Creates the account with a one-time password. The admin sees it ONCE and gives it to the student,
-// who must choose their own password at first sign-in.
+// POST /api/admin/students { name, rollNumber, classId }
+// The SERVER assigns the next school-wide student ID and builds the login ID from it
+// (e.g. rahulsharma256@bmspc.ac.in). The random initial password is shown to the admin ONCE.
+// The student may keep it, or change it later from Settings (no forced change).
 export async function createStudent(req, res) {
-  const { name, email, rollNumber, classId } = req.valid.body;
+  const { name, rollNumber, classId } = req.valid.body;
 
   const cls = await ClassGroup.findById(classId);
   if (!cls) throw httpError(400, 'Some information is missing or invalid.', { classId: 'Choose a section.' });
-  if (await User.exists({ email })) throw httpError(409, 'Some information is missing or invalid.', { email: 'An account with this email already exists.' });
   if (await User.exists({ role: 'student', rollNumber })) throw httpError(409, 'Some information is missing or invalid.', { rollNumber: 'This roll number is already used.' });
+  let loginBaseOk = true;
+  try { studentEmail(name, 1); } catch { loginBaseOk = false; }
+  if (!loginBaseOk) throw httpError(400, 'Some information is missing or invalid.', { name: 'Enter a name with letters (used for the login ID).' });
 
-  const tempPassword = generateTempPassword();
-  const user = await User.create({
-    name, email, rollNumber, role: 'student',
-    passwordHash: await bcrypt.hash(tempPassword, env.bcryptRounds),
-    mustChangePassword: true,
-  });
+  const tempPassword = generateInitialPassword();
+  const passwordHash = await bcrypt.hash(tempPassword, env.bcryptRounds);
+  let user;
+  for (let attempt = 0; !user; attempt++) {
+    const studentId = await allocateStudentId(); // atomic; a used number is never handed out again
+    try {
+      user = await User.create({ name, email: studentEmail(name, studentId), studentId, rollNumber, role: 'student', passwordHash, mustChangePassword: false });
+    } catch (err) {
+      // Very unlikely (e.g. a login ID already taken by hand): skip that number and try the next one.
+      if (err?.code !== 11000 || attempt >= 4) throw err;
+    }
+  }
+  const email = user.email;
   try {
     await Enrollment.create({ student: user._id, class: cls._id });
   } catch (err) {
@@ -98,15 +110,16 @@ export async function setStudentStatus(req, res) {
 }
 
 // POST /api/admin/students/:id/reset-password
-// Sets a new one-time password, forces a change at next sign-in, and signs the student out everywhere.
+// Sets a new random password (shown to the admin once) and signs the student out everywhere.
+// The student may keep it or change it later from Settings.
 export async function resetStudentPassword(req, res) {
   const user = await findStudent(req.valid.params.id);
-  const tempPassword = generateTempPassword();
+  const tempPassword = generateInitialPassword();
   user.passwordHash = await bcrypt.hash(tempPassword, env.bcryptRounds);
-  user.mustChangePassword = true;
+  user.mustChangePassword = false;
   user.passwordChangedAt = new Date();
   await user.save();
-  await audit(req.user.id, 'admin.password_reset', 'User', user._id, undefined, { mustChangePassword: true }); // never log the password
+  await audit(req.user.id, 'admin.password_reset', 'User', user._id, undefined, { mustChangePassword: false }); // never log the password
   const enr = await Enrollment.findOne({ student: user._id }).populate('class', 'name').lean();
   res.json({ success: true, data: { student: studentRow(user, enr?.class), tempPassword } });
 }

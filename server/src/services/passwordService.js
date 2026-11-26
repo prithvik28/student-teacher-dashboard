@@ -1,18 +1,25 @@
 import crypto from 'node:crypto';
 
-// Letters and digits that are hard to confuse when read aloud or copied by hand (no 0/O, 1/l/I).
-const LETTERS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+// Characters that are hard to confuse when read aloud or copied by hand (no 0/O, 1/l/I).
+const LOWER = 'abcdefghjkmnpqrstuvwxyz';
+const UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const DIGITS = '23456789';
+const SPECIAL = '#$%@!*?+=';
+const ALL = LOWER + UPPER + DIGITS + SPECIAL;
 
-// A random one-time password like "Kp7m-x3Qa-R8tn". Used for new accounts and resets.
-// The user is forced to replace it at their next sign-in, so it only needs to survive one use.
-export function generateTempPassword() {
-  const all = LETTERS + DIGITS;
+// A random initial password like "K7#mP9$vR2@qTw" (14 characters, crypto-random).
+// Always has at least one lowercase, uppercase, digit and special character.
+// Nothing about the person (name, ID, roll number) goes into it.
+export function generateInitialPassword(length = 14) {
   const pick = (set) => set[crypto.randomInt(set.length)];
-  let chars;
-  do {
-    chars = Array.from({ length: 12 }, () => pick(all));
-  } while (!chars.some((c) => DIGITS.includes(c)) || !chars.some((c) => LETTERS.includes(c)));
-  const s = chars.join('');
-  return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
+  const chars = [pick(LOWER), pick(UPPER), pick(DIGITS), pick(SPECIAL)];
+  while (chars.length < length) chars.push(pick(ALL));
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1); // Fisher–Yates shuffle, so the guaranteed characters are not always first
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
 }
+
+// Old name, kept so existing imports keep working.
+export const generateTempPassword = generateInitialPassword;

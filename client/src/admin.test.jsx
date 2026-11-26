@@ -61,30 +61,31 @@ describe('admin page', () => {
     expect(screen.getByRole('link', { name: 'Manage students' })).toBeInTheDocument();
   });
 
-  it('adds a student and shows the one-time password once', async () => {
+  it('adds a student and shows the server-made login ID and password once', async () => {
     let sent;
     mockApi({
       'GET /auth/me': me(adminUser), 'GET /admin/classes': classes, 'GET /admin/students': ok({ students: rows }),
-      'POST /admin/students': (opts) => { sent = JSON.parse(opts.body); return [201, { success: true, data: { student: { ...rows[0], id: 's9', name: 'New Kid', email: 'new@demo.local' }, tempPassword: 'Abcd-2345-Wxyz' } }]; },
+      'POST /admin/students': (opts) => { sent = JSON.parse(opts.body); return [201, { success: true, data: { student: { ...rows[0], id: 's9', name: 'New Kid', email: 'newkid256@bmspc.ac.in', studentId: '256' }, tempPassword: 'K7#mP9$vR2@qTw' } }]; },
     });
     renderAt('/admin/students');
     await screen.findByText('Aarav Demo');
     await userEvent.click(screen.getByRole('button', { name: 'Add student' }));
     expect(screen.getByText('Choose a section.')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Full name'), 'New Kid');
-    await userEvent.type(screen.getByLabelText('Email'), 'new@demo.local');
+    expect(screen.queryByLabelText('Email')).toBeNull(); // the server makes the login ID
     await userEvent.type(screen.getByLabelText('Roll number'), 'A44');
     await userEvent.selectOptions(screen.getByLabelText('Section'), 'c1');
     await userEvent.click(screen.getByRole('button', { name: 'Add student' }));
-    expect(await screen.findByTestId('temp-password')).toHaveTextContent('Abcd-2345-Wxyz');
-    expect(sent).toEqual({ name: 'New Kid', email: 'new@demo.local', rollNumber: 'A44', classId: 'c1' });
+    expect(await screen.findByTestId('temp-password')).toHaveTextContent('K7#mP9$vR2@qTw');
+    expect(screen.getByTestId('login-id')).toHaveTextContent('newkid256@bmspc.ac.in');
+    expect(sent).toEqual({ name: 'New Kid', rollNumber: 'A44', classId: 'c1' });
   });
 
   it('resets a password after confirming', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     mockApi({
       'GET /auth/me': me(adminUser), 'GET /admin/classes': classes, 'GET /admin/students': ok({ students: rows }),
-      'POST /admin/students/s1/reset-password': ok({ student: { ...rows[0], mustChangePassword: true }, tempPassword: 'Rstx-2345-Pqrs' }),
+      'POST /admin/students/s1/reset-password': ok({ student: { ...rows[0], mustChangePassword: false }, tempPassword: 'Rstx-2345-Pqrs' }),
     });
     renderAt('/admin/students');
     await userEvent.click(await screen.findByRole('button', { name: 'Reset password for Aarav Demo' }));
